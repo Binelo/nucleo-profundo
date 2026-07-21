@@ -91,8 +91,14 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 .tab.on{color:var(--hazard);background:var(--panel);border-top:2px solid var(--hazard)}
 .tabpage{border:1px solid var(--line);padding:20px;display:none;background:var(--panel)}
 .tabpage.on{display:block}
-.tree-cols{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.tree-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px}
 @media(max-width:760px){.tree-cols{grid-template-columns:1fr}}
+.hold-btn{position:relative;border:1px dashed var(--hazard-dim);padding:24px 12px;text-align:center;cursor:pointer;
+  font-family:var(--font-m);font-size:11px;letter-spacing:.18em;color:var(--hazard);user-select:none;overflow:hidden}
+.hold-btn i{position:absolute;inset:0;background:rgba(255,122,28,.22);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.hold-btn span{position:relative}
+.hold-btn:hover{border-color:var(--hazard)}
+#ars-badge{color:var(--warn);font-weight:700}
 .tree h3{font-size:13px;letter-spacing:.25em;color:var(--white);margin-bottom:2px}
 .tree .tdesc{font-family:var(--font-m);font-size:10px;color:var(--steel-dim);margin-bottom:12px}
 .node{display:flex;justify-content:space-between;align-items:center;gap:10px;
@@ -154,7 +160,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
     <div class="screen" id="start-screen">
       <div class="panel">
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.7</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.9</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -183,7 +189,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
         <div id="wallet"></div>
         <div class="tabs">
           <div class="tab on" data-tab="trees">Árvores</div>
-          <div class="tab" data-tab="arsenal">Arsenal</div>
+          <div class="tab" data-tab="arsenal">Arsenal<span id="ars-badge"></span></div>
           <div class="tab" data-tab="stats">Atributos</div>
         </div>
         <div class="tabpage on" id="tab-trees"><div class="tree-cols" id="trees-box"></div></div>
@@ -249,16 +255,21 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - lançadora na fase 4; coletáveis expiram; granada visível;
      HUD de recargas
    v0.7 (playtest 3b):
-   - 4 guardiões distintos, rotacionando a cada 2 níveis:
-     N1-2  GUARDIÃO — investida + rajada radial (o original)
-     N3-4  CUSTÓDIO BLINDADO — escudo cinético IMUNE a projéteis,
-           só o êmbolo rompe; ao romper, 5s de vulnerabilidade,
-           depois o escudo se refaz a 60%; golpe de solo + anel
-     N5-6  ENXAMEADOR — invoca lacaios, salta para longe de você,
-           espirais de projéteis
-     N7-8  ARTILHEIRO ORBITAL — fica longe, dispara mísseis
-           interceptáveis e artilharia telegrafada na sua posição
-     (do nível 9 em diante o ciclo repete, escalado)
+   - 4 guardiões rotacionando a cada 2 níveis (escudo no Custódio)
+   v0.8 (playtest 4 — "o jogador está fraco"):
+   - dano +15%/nv; regen %; 4 habilidades novas de sustain
+   v0.9 (playtest 4b):
+   - Regeneração: 0,5% → 1% da vida máxima por nível/s
+   - Sobrecarga de arco agora é COMPOSTA (1,15^nível — cada
+     nível multiplica sobre o dano atual, não sobre o base)
+   - Keystone da Árvore 2 agora é o DRONE DE ESCOLTA: orbita
+     você atirando no inimigo mais próximo (~20-25% do seu DPS)
+   - ÁRVORE 3 (Protocolo Auxiliar, custa núcleos): upgrades do
+     drone + dano/vida/recursos; a Baia de Acoplagem libera a
+     compra de um SEGUNDO drone no Arsenal (badge "!" na aba
+     até ser vista)
+   - Desbloqueio de árvore interativo: segure o botão para
+     "sintetizar" o protocolo (barra de carga)
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -276,7 +287,9 @@ const defaultSave = ()=>({
   nodes:{},
   weapons:["pistol"], equipped:"pistol", grenade:false,
   bestDepth:0, totalKills:0, runs:0,
-  tree2:false, seenC2:false, seenC3:false,
+  tree2:false, tree3:false, tree2Open:false, tree3Open:false,
+  drone2:false, arsenalNew:false,
+  seenC2:false, seenC3:false,
   volume:.7
 });
 let S = Object.assign(defaultSave(), loadSave()||{});
@@ -299,7 +312,7 @@ const GRENADE_COST = 260;
 const TREE1 = { name:"PROTOCOLO OFENSIVO", coin:"c1",
   desc:"Recuperado de sucata das sentinelas comuns.",
   nodes:[
-    {id:"dmg",   n:"Sobrecarga de arco",  d:"+10% de dano por nível",            max:5, coin:"c1", base:15,  mult:1.65},
+    {id:"dmg",   n:"Sobrecarga de arco",  d:"+15% de dano por nível (composto)", max:5, coin:"c1", base:15,  mult:1.65},
     {id:"rate",  n:"Ciclagem rápida",     d:"+6% de cadência por nível",         max:4, coin:"c1", base:20,  mult:1.7},
     {id:"critc", n:"Fissura",             d:"+4% de chance de crítico",          max:4, coin:"c1", base:25,  mult:1.7},
     {id:"critd", n:"Ruptura",             d:"+25% de dano crítico",              max:3, coin:"c1", base:30,  mult:1.8},
@@ -307,6 +320,8 @@ const TREE1 = { name:"PROTOCOLO OFENSIVO", coin:"c1",
     {id:"spd",   n:"Servos calibrados",   d:"+6% de velocidade",                 max:3, coin:"c1", base:22,  mult:1.7},
     {id:"pick",  n:"Coletor magnético",   d:"+20% de recursos coletados",        max:3, coin:"c1", base:28,  mult:1.8},
     {id:"heat1", n:"Dissipador",          d:"-10% de calor por disparo",         max:3, coin:"c1", base:26,  mult:1.8},
+    {id:"pierce",n:"Munição perfurante",  d:"Projéteis atravessam +1 inimigo por nível", max:2, coin:"c1", base:120, mult:2.4},
+    {id:"kcool", n:"Ciclo térmico",       d:"Cada abate resfria 4° por nível",   max:2, coin:"c1", base:60,  mult:2},
     {id:"gate1", n:"Núcleo instável",     d:"Um componente arrancado de uma sentinela pesada. Destrava o keystone.", max:1, coin:"c2", base:1, mult:1, gateway:true},
     {id:"dshot", n:"Projétil duplo",      d:"A arma dispara 2 projéteis. Muda tudo.", max:1, coin:"c1", base:400, mult:1, key:true, req:"gate1"},
   ]};
@@ -315,35 +330,56 @@ const TREE2 = { name:"PROTOCOLO VITAL", coin:"c2",
   desc:"Sintetizado da corrupção orgânica dos níveis fundos.",
   nodes:[
     {id:"hp2",   n:"Carapaça simbiótica", d:"+25 de integridade",                max:5, coin:"c2", base:6,   mult:1.65},
-    {id:"regen", n:"Regeneração",         d:"+0,5/s de integridade",             max:4, coin:"c2", base:8,   mult:1.7},
+    {id:"regen", n:"Regeneração",         d:"+0,5% da vida máxima por segundo (fora de combate)", max:4, coin:"c2", base:8,   mult:1.7},
     {id:"armor", n:"Placa ablativa",      d:"-6% de dano recebido",              max:4, coin:"c2", base:8,   mult:1.75},
     {id:"melee", n:"Êmbolo pesado",       d:"+30% de dano do golpe",             max:3, coin:"c2", base:6,   mult:1.7},
     {id:"cool",  n:"Trocador térmico",    d:"Golpe resfria +12 ao acertar",      max:2, coin:"c2", base:10,  mult:1.8},
     {id:"dashc", n:"Servo de fuga",       d:"-15% de recarga da esquiva",        max:2, coin:"c2", base:10,  mult:1.8},
+    {id:"leech", n:"Sanguessuga",         d:"Cada abate cura 2 por nível",       max:3, coin:"c2", base:8,   mult:1.8},
+    {id:"panic", n:"Protocolo de pânico", d:"Abaixo de 30% de vida: 2s invulnerável (recarga 30s)", max:1, coin:"c2", base:40, mult:1},
     {id:"gate2", n:"Selo profundo",       d:"Núcleo de uma aberração de elite. Destrava o keystone.", max:1, coin:"c3", base:1, mult:1, gateway:true},
-    {id:"ddash", n:"Segunda carga",       d:"A esquiva ganha 2 cargas.",         max:1, coin:"c2", base:120, mult:1, key:true, req:"gate2"},
+    {id:"drone", n:"Drone de escolta",    d:"Um drone orbita você atirando no inimigo mais próximo.", max:1, coin:"c2", base:120, mult:1, key:true, req:"gate2"},
   ]};
-const TREES = [TREE1, TREE2];
+/* Árvore 3 (v0.9): gasta NÚCLEOS — foco no drone + dano/vida */
+const TREE3 = { name:"PROTOCOLO AUXILIAR", coin:"c3",
+  desc:"Engenharia recuperada dos guardiões profundos.",
+  nodes:[
+    {id:"dr_dmg", n:"Munição do drone",   d:"+20% de dano do drone",             max:4, coin:"c3", base:2,  mult:1.7},
+    {id:"dr_rate",n:"Servomotor rápido",  d:"+10% de cadência do drone",         max:3, coin:"c3", base:2,  mult:1.8},
+    {id:"t3dmg",  n:"Núcleo ofensivo",    d:"+8% de dano (multiplica tudo)",     max:3, coin:"c3", base:3,  mult:1.8},
+    {id:"t3hp",   n:"Chassi reforçado",   d:"+40 de integridade",                max:3, coin:"c3", base:3,  mult:1.8},
+    {id:"t3pick", n:"Extrator",           d:"+15% de recursos coletados",        max:2, coin:"c3", base:3,  mult:1.8},
+    {id:"dbay",   n:"Baia de acoplagem",  d:"Libera a compra de um SEGUNDO drone no Arsenal.", max:1, coin:"c3", base:8, mult:1, gateway:true},
+  ]};
+const TREES = [TREE1, TREE2, TREE3];
 const nodeCost = n => Math.round(n.base * Math.pow(n.mult, S.nodes[n.id]||0));
 const lv = id => S.nodes[id]||0;
 
 function stats(){
   return {
-    dmgMul: 1 + .10*lv("dmg"),
+    /* v0.9: composto — cada nível multiplica o dano ATUAL */
+    dmgMul: Math.pow(1.15, lv("dmg")) * (1 + .08*lv("t3dmg")),
     rateMul: 1 + .06*lv("rate"),
     critC: .05 + .04*lv("critc"),
     critD: 1.5 + .25*lv("critd"),
-    maxHp: 100 + 15*lv("hp1") + 25*lv("hp2"),
+    maxHp: 100 + 15*lv("hp1") + 25*lv("hp2") + 40*lv("t3hp"),
     spd: 240 * (1 + .06*lv("spd")),
-    pickMul: 1 + .20*lv("pick"),
+    pickMul: (1 + .20*lv("pick")) * (1 + .15*lv("t3pick")),
     heatMul: 1 - .10*lv("heat1"),
-    regen: .5*lv("regen"),
+    regenPct: .01*lv("regen"),
     dmgTaken: 1 - .06*lv("armor"),
     meleeDmg: 26 * (1 + .30*lv("melee")),
     meleeCool: 30 + 12*lv("cool"),
     dashCd: 1.2 * (1 - .15*lv("dashc")),
-    dashMax: lv("ddash") ? 2 : 1,
+    dashMax: 1,
     dshot: lv("dshot") > 0,
+    pierceBonus: lv("pierce"),
+    killCool: 4*lv("kcool"),
+    killHeal: 2*lv("leech"),
+    panic: lv("panic") > 0,
+    droneCount: (lv("drone")?1:0) + (S.drone2?1:0),
+    droneDmg: 8 * (1 + .2*lv("dr_dmg")),
+    droneInt: .5 / (1 + .1*lv("dr_rate")),
   };
 }
 
@@ -418,9 +454,10 @@ function newRun(){
     earned:{c1:0,c2:0,c3:0,scrap:0},
     p:{ x:W/2,y:H/2, hp:st.maxHp, heat:0, lastShot:-9, lastHeatT:-9,
         dashT:-9, dashCharges:st.dashMax, dashUntil:0, dashDx:1, dashDy:0,
-        iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, fx:1, fy:0 },
+        iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, panicT:-99, fx:1, fy:0 },
     bullets:[], ebullets:[], enemies:[], pickups:[], parts:[], texts:[],
     missiles:[], hazards:[], grens:[], rings:[], bossUp:false,
+    drones: Array.from({length:st.droneCount},(_,i)=>({ang:i*Math.PI, fireT:0, x:null, y:null})),
     spawnPool:phaseQuota(1), spawnT:0, shake:0,
   });
   S.runs++; persist();
@@ -530,7 +567,7 @@ function tryShoot(st,dt){
       if(crit) dmg*=st.critD;
       run.bullets.push({x:p.x,y:p.y,ox:p.x,oy:p.y,falloff:!!w.falloff,
         vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,
-        dmg, crit, pierce:w.pierce, life:w.life, hitset:new Set()});
+        dmg, crit, pierce:w.pierce+st.pierceBonus, life:w.life, hitset:new Set()});
     }
   }
   SFX.shoot(S.equipped); run.shake=Math.min(run.shake+1.5,6);
@@ -616,6 +653,9 @@ function killEnemy(e){
   e.dead=true; SFX.die(e.tier>1); burst(e.x,e.y,e.color,e.tier?22:12,e.tier?260:180);
   run.kills++; run.killsPhase++; S.totalKills++;
   const st=stats();
+  /* v0.8: sustains por abate — ciclo térmico e sanguessuga */
+  if(st.killCool) run.p.heat=Math.max(0,run.p.heat-st.killCool);
+  if(st.killHeal) run.p.hp=Math.min(st.maxHp,run.p.hp+st.killHeal);
   /* bombardeiro: morte por dano = detonação telegrafada (.5s);
      autodetonação = a carga JÁ foi o aviso, explode imediato */
   if(e.bomber) run.hazards.push({x:e.x,y:e.y,t:0,delay:e.selfDet?0:.5,r:95,dmg:e.dmg,done:false});
@@ -645,6 +685,11 @@ function damagePlayer(dmg){
   const p=run.p, st=stats();
   if(p.iframes>0) return;
   p.hp-=dmg*st.dmgTaken; p.iframes=Math.max(p.iframes,.35); p.lastHurtT=run.t;
+  /* v0.8: protocolo de pânico — abaixo de 30%, 2s invulnerável (30s cd) */
+  if(st.panic && p.hp>0 && p.hp<st.maxHp*.3 && run.t-(p.panicT||-99)>30){
+    p.panicT=run.t; p.iframes=Math.max(p.iframes,2);
+    SFX.key(); addText(p.x,p.y-34,"PROTOCOLO DE P\u00C2NICO","#FFC94D");
+    burst(p.x,p.y,"#FFC94D",18,240); ring(p.x,p.y,60); }
   SFX.hurt(); run.shake=10; burst(p.x,p.y,"#E8434A",14,220);
   if(p.hp<=0) endRun();
 }
@@ -653,7 +698,8 @@ function advancePhase(){
   run.depth++; run.killsPhase=0; run.spawnPool=phaseQuota(run.depth); run.bossUp=false;
   SFX.phase(); toast("PROFUNDIDADE "+run.depth+" ALCAN\u00C7ADA");
   if(run.depth>S.bestDepth){ S.bestDepth=run.depth; }
-  if(run.depth>=3 && !S.tree2){ S.tree2=true; SFX.key(); toast("PROTOCOLO VITAL DESBLOQUEADO \u2014 NOVA \u00C1RVORE"); }
+  if(run.depth>=3 && !S.tree2){ S.tree2=true; SFX.key(); toast("PROTOCOLO VITAL DETECTADO \u2014 NOVA \u00C1RVORE"); }
+  if(run.depth>=5 && !S.tree3){ S.tree3=true; SFX.key(); toast("PROTOCOLO AUXILIAR DETECTADO \u2014 NOVA \u00C1RVORE"); }
   persist();
 }
 function endRun(){
@@ -691,13 +737,33 @@ function update(dt){
   }
   p.x=Math.max(20,Math.min(W-20,p.x)); p.y=Math.max(20,Math.min(H-20,p.y));
   p.iframes=Math.max(0,p.iframes-dt);
-  /* v0.3: regen fora de combate — só após 3s sem tomar dano */
-  if(p.hp<st.maxHp && run.t-p.lastHurtT>3) p.hp=Math.min(st.maxHp,p.hp+st.regen*dt);
+  /* v0.8: regen percentual da vida máxima, fora de combate */
+  if(p.hp<st.maxHp && run.t-p.lastHurtT>3) p.hp=Math.min(st.maxHp,p.hp+st.maxHp*st.regenPct*dt);
   if(p.dashCharges<st.dashMax && run.t-p.dashT>st.dashCd){ p.dashCharges++; p.dashT=run.t; }
   if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*dt);
   if(p.heat>85 && Math.random()<dt*3) SFX.warnHot();
   if(mouse.l) tryShoot(st,dt);
   if(mouse.r) tryMelee(st);
+  /* drones de escolta (v0.9) */
+  run.drones.forEach(dr=>{
+    dr.ang+=1.6*dt;
+    const tx=p.x+Math.cos(dr.ang)*54, ty=p.y+Math.sin(dr.ang)*54;
+    dr.x = dr.x==null ? tx : dr.x+(tx-dr.x)*Math.min(10*dt,1);
+    dr.y = dr.y==null ? ty : dr.y+(ty-dr.y)*Math.min(10*dt,1);
+    dr.fireT-=dt;
+    if(dr.fireT<=0){
+      let best=null,bd=380;
+      run.enemies.forEach(e=>{ if(e.dead)return;
+        const dd=Math.hypot(e.x-dr.x,e.y-dr.y); if(dd<bd){bd=dd;best=e;} });
+      if(best){ dr.fireT=st.droneInt;
+        const da2=Math.atan2(best.y-dr.y,best.x-dr.x);
+        run.bullets.push({x:dr.x,y:dr.y,ox:dr.x,oy:dr.y,falloff:false,
+          vx:Math.cos(da2)*700,vy:Math.sin(da2)*700,
+          dmg:st.droneDmg,crit:false,pierce:0,life:.8,hitset:new Set()});
+        tone(920,600,.05,"square",.06);
+      } else dr.fireT=.15;
+    }
+  });
   run.spawnT-=dt;
   const alive=run.enemies.filter(e=>!e.dead).length;
   const target=Math.min(3+run.depth+(run.depth>=4?2:0),12);
@@ -1015,6 +1081,14 @@ function render(){
     cx.beginPath(); cx.arc(rg.x,rg.y,rg.r*(.4+.6*k),0,7); cx.stroke(); });
   if(run.t<p.dashUntil){ cx.globalAlpha=.4; cx.fillStyle="#46E0D4";
     cx.fillRect(p.x-p.dashDx*30-10,p.y-p.dashDy*30-10,20,20); cx.globalAlpha=1; }
+  /* drones de escolta */
+  run.drones.forEach(dr=>{
+    if(dr.x==null) return;
+    cx.save(); cx.translate(dr.x,dr.y); cx.rotate(dr.ang*2);
+    cx.fillStyle="#1E6E68"; cx.fillRect(-6,-6,12,12);
+    cx.fillStyle="#46E0D4"; cx.fillRect(-3,-3,6,6);
+    cx.restore();
+  });
   cx.save(); cx.translate(p.x,p.y);
   if(p.iframes>0 && Math.floor(run.t*20)%2===0) cx.globalAlpha=.35;
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
@@ -1089,7 +1163,7 @@ function openMeta(){
     `<div>RECORDE<b>${S.bestDepth}</b></div>`+
     `<div>ABATES<b>${run.kills}</b></div>`+
     `<div>SUCATA GANHA<b>+${run.earned.scrap}</b></div>`;
-  renderWallet(); renderTrees(); renderArsenal(); renderStats();
+  renderWallet(); renderTrees(); renderArsenal(); renderStats(); updateArsBadge();
 }
 function renderWallet(){
   $("wallet").innerHTML =
@@ -1101,14 +1175,37 @@ function renderWallet(){
 const COIN_NAME={c1:"sucata",c2:"componentes",c3:"n\u00FAcleos",scrap:"sucata bruta"};
 function renderTrees(){
   const box=$("trees-box"); box.innerHTML="";
+  const conds=[true, S.tree2, S.tree3];
+  const opens=[true, !!S.tree2Open, !!S.tree3Open];
+  const reqTxt=["", "alcance a PROFUNDIDADE 3", "alcance a PROFUNDIDADE 5"];
   TREES.forEach((tree,ti)=>{
     const div=document.createElement("div"); div.className="tree";
-    if(ti===1 && !S.tree2){
-      div.innerHTML=`<h3>${tree.name}</h3><div class="tdesc">${tree.desc}</div>
-        <div class="tree-locked">BLOQUEADO \u2014 alcance a PROFUNDIDADE 3 para sintetizar este protocolo.</div>`;
+    div.innerHTML=`<h3>${tree.name}</h3><div class="tdesc">${tree.desc}</div>`;
+    if(!conds[ti]){
+      div.innerHTML+=`<div class="tree-locked">BLOQUEADO \u2014 ${reqTxt[ti]} para detectar este protocolo.</div>`;
       box.appendChild(div); return;
     }
-    div.innerHTML=`<h3>${tree.name}</h3><div class="tdesc">${tree.desc}</div>`;
+    if(!opens[ti]){
+      /* v0.9: segurar para sintetizar (barra de carga) */
+      const hb=document.createElement("div"); hb.className="hold-btn";
+      hb.innerHTML=`<i></i><span>SEGURE PARA SINTETIZAR O PROTOCOLO</span>`;
+      const fill=hb.querySelector("i");
+      let raf=null,start=0;
+      const begin=ev=>{ ev.preventDefault(); audio(); start=performance.now();
+        const step=()=>{ const k=Math.min((performance.now()-start)/1200,1);
+          fill.style.transform=`scaleX(${k})`;
+          if(k>=1){ raf=null;
+            if(ti===1) S.tree2Open=true; else S.tree3Open=true;
+            persist(); SFX.key(); renderTrees(); return; }
+          raf=requestAnimationFrame(step); };
+        raf=requestAnimationFrame(step); };
+      const cancel=()=>{ if(raf){ cancelAnimationFrame(raf); raf=null; }
+        fill.style.transform="scaleX(0)"; };
+      hb.addEventListener("mousedown",begin); hb.addEventListener("touchstart",begin);
+      hb.addEventListener("mouseup",cancel); hb.addEventListener("mouseleave",cancel);
+      hb.addEventListener("touchend",cancel);
+      div.appendChild(hb); box.appendChild(div); return;
+    }
     tree.nodes.forEach(n=>{
       const cur=lv(n.id), maxed=cur>=n.max;
       const locked = n.req && lv(n.req)<1;
@@ -1123,7 +1220,9 @@ function renderTrees(){
       b.textContent = maxed?"M\u00C1X":`${cost} ${COIN_NAME[n.coin]}`;
       b.disabled=!can;
       b.onclick=()=>{ if(S[n.coin]<cost){SFX.deny();return;}
-        S[n.coin]-=cost; S.nodes[n.id]=cur+1; persist();
+        S[n.coin]-=cost; S.nodes[n.id]=cur+1;
+        if(n.id==="dbay"){ S.arsenalNew=true; updateArsBadge(); }
+        persist();
         (n.key?SFX.key():SFX.buy()); renderWallet(); renderTrees(); renderStats(); };
       el.appendChild(b); div.appendChild(el);
     });
@@ -1155,6 +1254,18 @@ function renderArsenal(){
       S.scrap-=GRENADE_COST; S.grenade=true; persist(); SFX.key(); renderWallet(); renderArsenal(); }; }
   else { gb.textContent="ADQUIRIDA"; gb.disabled=true; }
   g.appendChild(gb); box.appendChild(g);
+  /* v0.9: segundo drone — liberado pela Baia de Acoplagem (árvore 3) */
+  if(lv("dbay")>0){
+    const d2=document.createElement("div"); d2.className="wpn"+(S.drone2?" equipped":"");
+    d2.innerHTML=`<div><div class="w-name">SEGUNDO DRONE ${S.drone2?'<span style="color:var(--teal);font-size:10px">// ACOPLADO</span>':""}</div>
+      <div class="w-desc">Mais um drone de escolta em \u00F3rbita. Compartilha os upgrades do Protocolo Auxiliar.</div></div>`;
+    const db=document.createElement("button"); db.className="buy";
+    if(!S.drone2){ db.textContent="400 sucata bruta"; db.disabled=S.scrap<400;
+      db.onclick=()=>{ if(S.scrap<400){SFX.deny();return;}
+        S.scrap-=400; S.drone2=true; persist(); SFX.key(); renderWallet(); renderArsenal(); renderStats(); }; }
+    else { db.textContent="ACOPLADO"; db.disabled=true; }
+    d2.appendChild(db); box.appendChild(d2);
+  }
 }
 /* aba de atributos — o efeito real dos upgrades, visível */
 function renderStats(){
@@ -1171,8 +1282,11 @@ function renderStats(){
     ["Chance de cr\u00EDtico", Math.round(st.critC*100)+"%"],
     ["Dano cr\u00EDtico", "\u00D7"+st.critD.toFixed(2)],
     ["Integridade m\u00E1xima", Math.round(st.maxHp)],
-    ["Regenera\u00E7\u00E3o", st.regen.toFixed(1)+"/s"],
+    ["Regenera\u00E7\u00E3o", (st.regenPct*100).toFixed(1)+"%/s (fora de combate)"],
     ["Redu\u00E7\u00E3o de dano", Math.round((1-st.dmgTaken)*100)+"%"],
+    ["Perfura\u00E7\u00E3o extra", "+"+st.pierceBonus+" inimigo(s)"],
+    ["Resfriamento por abate", "-"+st.killCool+"\u00B0"],
+    ["Cura por abate", "+"+st.killHeal],
     ["Velocidade", Math.round(st.spd)+" u/s"],
     ["Dano do \u00EAmbolo", Math.round(st.meleeDmg)],
     ["Resfriamento (ao acertar)", "-"+Math.round(st.meleeCool)+"\u00B0"],
@@ -1180,13 +1294,20 @@ function renderStats(){
     ["Recarga da esquiva", st.dashCd.toFixed(2)+"s \u00D7"+st.dashMax],
     ["Recursos coletados", "\u00D7"+st.pickMul.toFixed(2)],
   ];
+  if(st.droneCount>0){
+    rows.push(["Drones ativos", st.droneCount, true]);
+    rows.push(["Dano do drone", st.droneDmg.toFixed(1)]);
+    rows.push(["Cad\u00EAncia do drone", (1/st.droneInt).toFixed(1)+"/s"]);
+  }
   $("stats-grid").innerHTML = rows.map(r=>
     `<div class="stat${r[2]?" hl":""}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
 }
+function updateArsBadge(){ $("ars-badge").textContent = S.arsenalNew ? " !" : ""; }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
   document.querySelectorAll(".tabpage").forEach(x=>x.classList.remove("on"));
   t.classList.add("on"); $("tab-"+t.dataset.tab).classList.add("on");
+  if(t.dataset.tab==="arsenal" && S.arsenalNew){ S.arsenalNew=false; persist(); updateArsBadge(); }
 });
 const volSlider=$("vol-slider"), volVal=$("vol-val");
 volSlider.value=Math.round((S.volume??.7)*100); volVal.textContent=volSlider.value+"%";
