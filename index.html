@@ -53,6 +53,7 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
 .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:rgba(8,11,14,.94);z-index:10}
 .screen.hidden{display:none}
+#settings-screen{z-index:20}
 .panel{width:min(980px,94%);max-height:92%;overflow-y:auto;background:var(--panel);
   border:1px solid var(--line);padding:34px 40px;position:relative}
 .panel::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
@@ -69,6 +70,8 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 .btn:hover{background:#ff934a}
 .btn.ghost{background:transparent;color:var(--steel);border:1px solid var(--line);font-weight:400}
 .btn.ghost:hover{color:var(--white);border-color:var(--steel-dim)}
+.btn.danger{background:transparent;color:var(--corrupt);border:1px solid var(--corrupt);font-weight:400}
+.btn.danger:hover{background:var(--corrupt);color:#160b02}
 #summary{display:flex;gap:26px;font-family:var(--font-m);font-size:12px;margin-bottom:4px;flex-wrap:wrap}
 #summary div b{display:block;font-size:22px;color:var(--white)}
 #wallet{display:flex;gap:20px;font-family:var(--font-m);font-size:13px;margin:14px 0 4px;flex-wrap:wrap}
@@ -102,7 +105,17 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 .wpn .w-name{font-size:14px;color:var(--white);letter-spacing:.1em}
 .wpn .w-desc{font-family:var(--font-m);font-size:10px;color:var(--steel-dim);max-width:520px}
 .wpn.equipped{border-left:3px solid var(--teal)}
+#stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;font-family:var(--font-m)}
+.stat{display:flex;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);
+  padding:9px 12px;font-size:12px}
+.stat b{color:var(--white)}
+.stat.hl b{color:var(--hazard)}
 #mute-hint{position:absolute;bottom:10px;right:14px;font-family:var(--font-m);font-size:10px;color:var(--steel-dim);pointer-events:none}
+.vol-row{display:flex;align-items:center;gap:16px;font-family:var(--font-m);font-size:13px;margin:10px 0 4px}
+.vol-row b{color:var(--white);min-width:44px;text-align:right}
+input[type=range]{-webkit-appearance:none;width:280px;height:4px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--hazard);cursor:pointer;border:none}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--hazard);cursor:pointer;border:none}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line)}
 </style>
 </head>
@@ -128,7 +141,7 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
     <div class="screen" id="start-screen">
       <div class="panel">
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.3</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -137,13 +150,15 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
         <h2>Controles</h2>
         <div class="controls">
           <b>WASD</b> mover &nbsp; <b>MOUSE</b> mirar &nbsp; <b>BOTÃO ESQ.</b> atirar<br>
-          <b>BOTÃO DIR.</b> golpe de êmbolo (resfria a arma) &nbsp; <b>ESPAÇO</b> esquiva<br>
+          <b>BOTÃO DIR.</b> golpe de êmbolo &nbsp; <b>ESPAÇO</b> esquiva<br>
           <b>Q</b> granada (se adquirida) &nbsp; <b>1–4</b> trocar arma &nbsp; <b>P</b> pausa
         </div>
         <p style="font-family:var(--font-m);font-size:11px;color:var(--hazard);margin-top:18px">
-          ⚠ A arma degrada com o CALOR — pulse rajadas ou use o êmbolo para resfriar. Ela nunca trava.
+          ⚠ A arma degrada com o CALOR — pulse rajadas para gerenciá-lo. O êmbolo transfere
+          calor no impacto: <b>resfria a arma ao ACERTAR um inimigo</b>. Ela nunca trava.
         </p>
         <button class="btn" id="btn-start">Iniciar descida</button>
+        <button class="btn ghost" id="btn-cfg-1">Configurações</button>
       </div>
     </div>
 
@@ -156,11 +171,13 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
         <div class="tabs">
           <div class="tab on" data-tab="trees">Árvores</div>
           <div class="tab" data-tab="arsenal">Arsenal</div>
+          <div class="tab" data-tab="stats">Atributos</div>
         </div>
         <div class="tabpage on" id="tab-trees"><div class="tree-cols" id="trees-box"></div></div>
         <div class="tabpage" id="tab-arsenal"><div id="arsenal-box"></div></div>
+        <div class="tabpage" id="tab-stats"><div id="stats-grid"></div></div>
         <button class="btn" id="btn-run">Nova descida</button>
-        <button class="btn ghost" id="btn-wipe" title="Apaga todo o progresso salvo">Reiniciar progresso</button>
+        <button class="btn ghost" id="btn-cfg-2">Configurações</button>
       </div>
     </div>
 
@@ -169,7 +186,31 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
         <h1 style="font-size:26px">PAUSA</h1>
         <div class="sub">SISTEMAS EM ESPERA</div>
         <button class="btn" id="btn-resume">Continuar</button>
+        <button class="btn ghost" id="btn-cfg-3">Configurações</button>
         <button class="btn ghost" id="btn-abort">Abortar descida</button>
+      </div>
+    </div>
+
+    <div class="screen hidden" id="settings-screen">
+      <div class="panel" style="width:min(560px,94%)">
+        <h1 style="font-size:24px">CONFIGURAÇÕES</h1>
+        <div class="sub">PARÂMETROS DA UNIDADE</div>
+        <h2>Áudio</h2>
+        <div class="vol-row">
+          VOLUME
+          <input type="range" id="vol-slider" min="0" max="100" step="1">
+          <b id="vol-val">70%</b>
+        </div>
+        <p style="font-family:var(--font-m);font-size:11px;color:var(--steel-dim)">
+          A tecla M silencia/restaura sem perder o nível configurado.
+        </p>
+        <h2>Dados</h2>
+        <p style="font-family:var(--font-m);font-size:12px;line-height:1.7">
+          O progresso é salvo automaticamente neste navegador.
+        </p>
+        <button class="btn danger" id="btn-wipe" style="margin-top:14px">Resetar progresso</button>
+        <br>
+        <button class="btn" id="btn-cfg-close">Voltar</button>
       </div>
     </div>
   </div>
@@ -178,11 +219,19 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 <script>
 "use strict";
 /* =========================================================
-   NÚCLEO PROFUNDO — protótipo de referência
-   Run-based incremental de ação 2D (design: GDD v0.1)
+   NÚCLEO PROFUNDO — protótipo de referência v0.3
+   v0.2 (playtest 1): volume ajustável + configurações c/ reset;
+   rebalanceamento de drops; êmbolo resfria só AO ACERTAR;
+   esquiva vira impulso; aba de Atributos; Vital ~2x mais caro.
+   v0.3 (playtest 1b — "o jogo está arrastado"):
+   - inimigos batem ~2,5x mais forte e atacam mais rápido
+   - inimigos têm um pouco menos de HP (combate curto e letal
+     dos DOIS lados — morre-se e mata-se rápido)
+   - regeneração só ativa após 3s sem tomar dano (senão
+     "desviar pra sempre" vira imortalidade)
+   - vida base volta a 100
    ========================================================= */
 
-/* ---------- persistência (localStorage com fallback) ---------- */
 const SAVE_KEY = "nucleo-profundo-v1";
 let memStore = null;
 function loadSave(){
@@ -193,27 +242,28 @@ function persist(){
   const data = JSON.stringify(S);
   try{ localStorage.setItem(SAVE_KEY, data); }catch(e){ memStore = JSON.parse(data); }
 }
-
-/* ---------- estado meta (persiste entre runs) ---------- */
 const defaultSave = ()=>({
   c1:0, c2:0, c3:0, scrap:0,
   nodes:{},
   weapons:["pistol"], equipped:"pistol", grenade:false,
   bestDepth:0, totalKills:0, runs:0,
-  tree2:false, seenC2:false, seenC3:false
+  tree2:false, seenC2:false, seenC3:false,
+  volume:.7
 });
 let S = Object.assign(defaultSave(), loadSave()||{});
 
-/* ---------- dados de balanceamento ---------- */
+/* ---------- balanceamento v0.2 ----------
+   jogador começa mais fraco: pistola 12→9, vida 100→90.
+   assim os primeiros upgrades são perceptíveis. */
 const WEAPONS = {
   pistol:{ name:"PISTOLA DE ARCO", desc:"Coringa equilibrada. Sem picos, sem fraquezas.",
-    dmg:12, interval:.22, heat:6, speed:640, spread:.035, pellets:1, pierce:0, life:1.4, cost:0 },
+    dmg:9, interval:.22, heat:6, speed:640, spread:.035, pellets:1, pierce:0, life:1.4, cost:0 },
   shotgun:{ name:"FRAGMENTADORA", desc:"Cone largo, dano brutal de perto. Quase inútil de longe.",
-    dmg:6, interval:.75, heat:14, speed:560, spread:.42, pellets:7, pierce:0, life:.32, cost:120 },
+    dmg:5.5, interval:.75, heat:14, speed:560, spread:.42, pellets:7, pierce:0, life:.32, cost:120 },
   smg:{ name:"AGULHADOR", desc:"Dano contínuo altíssimo — esquenta muito rápido. Hard mode de calor.",
-    dmg:7, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:200 },
+    dmg:5.5, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:200 },
   sniper:{ name:"LANÇA FERROVIÁRIA", desc:"Atravessa tudo que estiver alinhado. Sofre contra enxames.",
-    dmg:55, interval:.92, heat:22, speed:1150, spread:.006, pellets:1, pierce:99, life:1.6, cost:320 },
+    dmg:45, interval:.92, heat:22, speed:1150, spread:.006, pellets:1, pierce:99, life:1.6, cost:320 },
 };
 const GRENADE_COST = 260;
 
@@ -231,23 +281,23 @@ const TREE1 = { name:"PROTOCOLO OFENSIVO", coin:"c1",
     {id:"gate1", n:"Núcleo instável",     d:"Um componente arrancado de uma sentinela pesada. Destrava o keystone.", max:1, coin:"c2", base:1, mult:1, gateway:true},
     {id:"dshot", n:"Projétil duplo",      d:"A arma dispara 2 projéteis. Muda tudo.", max:1, coin:"c1", base:400, mult:1, key:true, req:"gate1"},
   ]};
+/* Protocolo Vital ~2x mais caro (feedback: quase tudo em 2 runs) */
 const TREE2 = { name:"PROTOCOLO VITAL", coin:"c2",
   desc:"Sintetizado da corrupção orgânica dos níveis fundos.",
   nodes:[
-    {id:"hp2",   n:"Carapaça simbiótica", d:"+25 de integridade",                max:5, coin:"c2", base:3,  mult:1.6},
-    {id:"regen", n:"Regeneração",         d:"+0,5/s de integridade",             max:4, coin:"c2", base:4,  mult:1.7},
-    {id:"armor", n:"Placa ablativa",      d:"-6% de dano recebido",              max:4, coin:"c2", base:4,  mult:1.75},
-    {id:"melee", n:"Êmbolo pesado",       d:"+30% de dano do golpe",             max:3, coin:"c2", base:3,  mult:1.7},
-    {id:"cool",  n:"Trocador térmico",    d:"Golpe resfria +12 de calor",        max:2, coin:"c2", base:5,  mult:1.8},
-    {id:"dashc", n:"Servo de fuga",       d:"-15% de recarga da esquiva",        max:2, coin:"c2", base:5,  mult:1.8},
+    {id:"hp2",   n:"Carapaça simbiótica", d:"+25 de integridade",                max:5, coin:"c2", base:6,   mult:1.65},
+    {id:"regen", n:"Regeneração",         d:"+0,5/s de integridade",             max:4, coin:"c2", base:8,   mult:1.7},
+    {id:"armor", n:"Placa ablativa",      d:"-6% de dano recebido",              max:4, coin:"c2", base:8,   mult:1.75},
+    {id:"melee", n:"Êmbolo pesado",       d:"+30% de dano do golpe",             max:3, coin:"c2", base:6,   mult:1.7},
+    {id:"cool",  n:"Trocador térmico",    d:"Golpe resfria +12 ao acertar",      max:2, coin:"c2", base:10,  mult:1.8},
+    {id:"dashc", n:"Servo de fuga",       d:"-15% de recarga da esquiva",        max:2, coin:"c2", base:10,  mult:1.8},
     {id:"gate2", n:"Selo profundo",       d:"Núcleo de uma aberração de elite. Destrava o keystone.", max:1, coin:"c3", base:1, mult:1, gateway:true},
-    {id:"ddash", n:"Segunda carga",       d:"A esquiva ganha 2 cargas.",         max:1, coin:"c2", base:250, mult:1, key:true, req:"gate2"},
+    {id:"ddash", n:"Segunda carga",       d:"A esquiva ganha 2 cargas.",         max:1, coin:"c2", base:120, mult:1, key:true, req:"gate2"},
   ]};
 const TREES = [TREE1, TREE2];
 const nodeCost = n => Math.round(n.base * Math.pow(n.mult, S.nodes[n.id]||0));
 const lv = id => S.nodes[id]||0;
 
-/* stats derivados (aditivo por categoria, multiplicativo entre categorias) */
 function stats(){
   return {
     dmgMul: 1 + .10*lv("dmg"),
@@ -268,28 +318,30 @@ function stats(){
   };
 }
 
-/* ---------- áudio (sintetizado, WebAudio) ---------- */
-let AC=null, muted=false, noiseBuf=null;
+/* ---------- áudio com ganho master ---------- */
+let AC=null, masterGain=null, muted=false, noiseBuf=null;
+function applyVolume(){ if(masterGain) masterGain.gain.value = muted ? 0 : (S.volume??.7); }
 function audio(){ if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)();
+  masterGain = AC.createGain(); masterGain.connect(AC.destination); applyVolume();
   const len = AC.sampleRate*.5, b = AC.createBuffer(1,len,AC.sampleRate), d=b.getChannelData(0);
   for(let i=0;i<len;i++) d[i]=Math.random()*2-1; noiseBuf=b; } if(AC.state==="suspended") AC.resume(); return AC; }
-function tone(f0,f1,dur,type,vol,when=0){ if(muted||!AC)return;
+function tone(f0,f1,dur,type,vol,when=0){ if(!AC)return;
   const t=AC.currentTime+when, o=AC.createOscillator(), g=AC.createGain();
   o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+.02); }
-function noise(dur,vol,fFrom=3000,fTo=400,when=0){ if(muted||!AC)return;
+  o.connect(g).connect(masterGain); o.start(t); o.stop(t+dur+.02); }
+function noise(dur,vol,fFrom=3000,fTo=400,when=0){ if(!AC)return;
   const t=AC.currentTime+when, s=AC.createBufferSource(), g=AC.createGain(), f=AC.createBiquadFilter();
   s.buffer=noiseBuf; f.type="lowpass"; f.frequency.setValueAtTime(fFrom,t); f.frequency.exponentialRampToValueAtTime(fTo,t+dur);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  s.connect(f).connect(g).connect(AC.destination); s.start(t); s.stop(t+dur+.02); }
+  s.connect(f).connect(g).connect(masterGain); s.start(t); s.stop(t+dur+.02); }
 const SFX = {
   shoot(w){ if(w==="shotgun"){ noise(.18,.5,4000,300); tone(180,60,.15,"square",.25);}
     else if(w==="smg"){ tone(760,240,.06,"square",.14); }
     else if(w==="sniper"){ tone(1400,120,.3,"sawtooth",.3); noise(.25,.35,5000,200);}
     else { tone(520,180,.09,"square",.2); } },
   melee(){ noise(.12,.3,1200,200); tone(140,60,.12,"sine",.35); },
-  meleeHit(){ tone(90,40,.14,"square",.4); },
+  meleeHit(){ tone(90,40,.14,"square",.4); tone(600,300,.1,"sine",.15); },
   hit(){ tone(300,180,.05,"triangle",.18); },
   hurt(){ tone(160,70,.25,"sawtooth",.4); noise(.2,.3,800,150); },
   dodge(){ tone(300,900,.12,"sine",.18); },
@@ -305,18 +357,16 @@ const SFX = {
   warnHot(){ tone(1100,900,.1,"square",.1); },
 };
 
-/* ---------- setup canvas ---------- */
 const cv=document.getElementById("cv"), cx=cv.getContext("2d");
 const W=1280, H=720;
 function fit(){ const s=Math.min(innerWidth/W, innerHeight/H);
   cv.style.width=W*s+"px"; cv.style.height=H*s+"px"; }
 addEventListener("resize",fit); fit();
 
-/* ---------- input ---------- */
 const keys={}, mouse={x:W/2,y:H/2,l:false,r:false};
 addEventListener("keydown",e=>{ keys[e.code]=true;
   if(e.code==="KeyP") togglePause();
-  if(e.code==="KeyM"){ muted=!muted; }
+  if(e.code==="KeyM"){ muted=!muted; applyVolume(); }
   if(run.on && !paused){
     if(e.code==="Space"){ e.preventDefault(); tryDodge(); }
     if(e.code==="KeyQ") tryGrenade();
@@ -331,7 +381,6 @@ cv.addEventListener("mousedown",e=>{ audio(); if(e.button===0)mouse.l=true; if(e
 addEventListener("mouseup",e=>{ if(e.button===0)mouse.l=false; if(e.button===2)mouse.r=false; });
 cv.addEventListener("contextmenu",e=>e.preventDefault());
 
-/* ---------- estado da run ---------- */
 const run = {};
 function newRun(){
   const st=stats();
@@ -339,17 +388,17 @@ function newRun(){
     on:true, t:0, depth:1, killsPhase:0, kills:0,
     earned:{c1:0,c2:0,c3:0,scrap:0},
     p:{ x:W/2,y:H/2, hp:st.maxHp, heat:0, lastShot:-9, lastHeatT:-9,
-        dashT:-9, dashCharges:st.dashMax, iframes:0, meleeT:-9, grenT:-9,
-        fx:1, fy:0 },
+        dashT:-9, dashCharges:st.dashMax, dashUntil:0, dashDx:1, dashDy:0,
+        iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, fx:1, fy:0 },
     bullets:[], ebullets:[], enemies:[], pickups:[], parts:[], texts:[],
     spawnPool:phaseQuota(1), spawnT:0, shake:0,
   });
   S.runs++; persist();
 }
-const phaseQuota = d => 10 + 6*d;
-const phaseHpMul = d => 1 + .38*(d-1);
+/* fases mais longas, inimigos escalando mais (feedback: fase 3 na run 1) */
+const phaseQuota = d => 12 + 7*d;
+const phaseHpMul = d => 1 + .4*(d-1);
 
-/* composição por fase (documento §7) */
 function pickEnemyType(d){
   const r=Math.random();
   if(d<=1) return r<.75?"runner":"shooter";
@@ -358,12 +407,16 @@ function pickEnemyType(d){
   if(d===4) return r<.25 ? "elite" : (Math.random()<.6?"brute":"gunner");
   return Math.random()<.75?"elite":(Math.random()<.6?"brute":"gunner");
 }
+/* drops recalibrados: comuns dão MAIS c1; fortes dão MENOS c2 + bônus c1;
+   elite dá c3 + bônus c2. A moeda de tier inferior segue fluindo (GDD §8). */
+/* v0.3: dano ~2,5x em todos — 3 a 4 acertos derrubam o jogador.
+   HP levemente menor para o combate ser letal dos dois lados. */
 const ETYPES = {
-  runner:{ hp:30, spd:150, dmg:12, size:16, color:"#E8434A", coin:"c1", cAmt:[1,2], tier:0 },
-  shooter:{hp:24, spd:110, dmg:10, size:15, color:"#D66A4B", coin:"c1", cAmt:[1,2], tier:0, ranged:true },
-  brute:{ hp:95, spd:125, dmg:20, size:22, color:"#B33A7E", coin:"c2", cAmt:[2,4], tier:1 },
-  gunner:{ hp:70, spd:95,  dmg:16, size:20, color:"#9C4BD6", coin:"c2", cAmt:[2,3], tier:1, ranged:true },
-  elite:{ hp:270, spd:105, dmg:30, size:28, color:"#C64BD6", coin:"c3", cAmt:[2,3], tier:2 },
+  runner:{ hp:30, spd:158, dmg:28, size:16, color:"#E8434A", coin:"c1", cAmt:[2,3], tier:0 },
+  shooter:{hp:26, spd:110, dmg:22, size:15, color:"#D66A4B", coin:"c1", cAmt:[2,3], tier:0, ranged:true },
+  brute:{ hp:95,  spd:128, dmg:44, size:22, color:"#B33A7E", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3] },
+  gunner:{ hp:75, spd:95,  dmg:34, size:20, color:"#9C4BD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3] },
+  elite:{ hp:260, spd:108, dmg:62, size:28, color:"#C64BD6", coin:"c3", cAmt:[1,2], tier:2, bonus:"c2", bAmt:[1,2] },
 };
 function spawnEnemy(){
   const type=pickEnemyType(run.depth), base=ETYPES[type];
@@ -374,7 +427,6 @@ function spawnEnemy(){
     ...base, atkT:0, wind:0, flash:0 });
 }
 
-/* ---------- helpers ---------- */
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function addText(x,y,t,c){ run.texts.push({x,y,t,c,life:.9}); }
@@ -383,11 +435,10 @@ function burst(x,y,c,n=10,sp=180){ for(let i=0;i<n;i++){ const a=Math.random()*M
 function toast(msg){ const d=document.createElement("div"); d.className="toast-msg"; d.textContent=msg;
   document.getElementById("toast").appendChild(d); setTimeout(()=>d.remove(),3300); }
 
-/* ---------- combate ---------- */
-function heatFactor(h){ // soft cap: nunca zera (GDD §4)
+function heatFactor(h){
   if(h<=60) return 1;
   const t=(Math.min(h,100)-60)/40;
-  return 1-.55*t; // até 45% pior no vermelho — mas sempre atira
+  return 1-.55*t;
 }
 function tryShoot(st,dt){
   const w=WEAPONS[S.equipped], p=run.p;
@@ -414,7 +465,6 @@ function tryMelee(st){
   const p=run.p;
   if(run.t-p.meleeT<.5) return;
   p.meleeT=run.t;
-  p.heat=Math.max(0,p.heat-st.meleeCool);
   SFX.melee();
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
   let hitAny=false;
@@ -425,20 +475,28 @@ function tryMelee(st){
     if(da<1.3){ damageEnemy(e, st.meleeDmg, false, true);
       const kb=260; e.x+=Math.cos(ea)*kb*.12; e.y+=Math.sin(ea)*kb*.12; hitAny=true; }
   });
-  if(hitAny) SFX.meleeHit();
+  /* v0.2: resfria SOMENTE ao acertar — o calor é transferido no impacto.
+     Golpe no vazio não resfria (mata o exploit de kiting à distância). */
+  if(hitAny){
+    p.heat=Math.max(0,p.heat-st.meleeCool);
+    SFX.meleeHit();
+    addText(p.x, p.y-28, "-"+Math.round(st.meleeCool)+"\u00B0", "#46E0D4");
+  }
   run.shake=Math.min(run.shake+3,8);
   burst(p.x+Math.cos(ang)*60,p.y+Math.sin(ang)*60,"#46E0D4",8,220);
 }
 function tryDodge(){
   const st=stats(), p=run.p;
   if(p.dashCharges<=0) return;
+  if(run.t<p.dashUntil) return;
   p.dashCharges--; p.dashT=run.t; p.iframes=.35; SFX.dodge();
   let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
   if(!dx&&!dy){ dx=p.fx; dy=p.fy; }
   const m=Math.hypot(dx,dy)||1;
-  p.x+=dx/m*150; p.y+=dy/m*150;
-  p.x=Math.max(20,Math.min(W-20,p.x)); p.y=Math.max(20,Math.min(H-20,p.y));
-  burst(p.x,p.y,"#46E0D4",12,160);
+  /* v0.2: impulso rápido em vez de teleporte — percorre o caminho
+     (coletando o que estiver nele) sem perder a referência visual. */
+  p.dashDx=dx/m; p.dashDy=dy/m;
+  p.dashUntil=run.t+.16;
 }
 function tryGrenade(){
   if(!S.grenade) return;
@@ -447,11 +505,9 @@ function tryGrenade(){
   p.grenT=run.t;
   const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
   const d=Math.min(dist(p,mouse),380);
-  const tx=p.x+Math.cos(a)*d, ty=p.y+Math.sin(a)*d;
-  boom(tx,ty); // detonação no ponto da mira (voo simplificado no protótipo)
+  boom(p.x+Math.cos(a)*d, p.y+Math.sin(a)*d);
 }
 function boom(tx,ty){
-  // explosão com raio 130
   SFX.boom(); run.shake=12;
   burst(tx,ty,"#FF7A1C",30,320); burst(tx,ty,"#FFC94D",20,220);
   run.enemies.forEach(e=>{ if(Math.hypot(e.x-tx,e.y-ty)<130+e.size) damageEnemy(e,120,false,false); });
@@ -469,31 +525,32 @@ function killEnemy(e){
   const st=stats();
   const amt=Math.round(rnd(e.cAmt[0],e.cAmt[1])*st.pickMul);
   for(let i=0;i<amt;i++) run.pickups.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),kind:e.coin,t:0});
+  if(e.bonus){ const b=Math.round(rnd(e.bAmt[0],e.bAmt[1])*st.pickMul);
+    for(let i=0;i<b;i++) run.pickups.push({x:e.x+rnd(-16,16),y:e.y+rnd(-16,16),kind:e.bonus,t:0}); }
   if(Math.random()<.22){ const s=Math.round(rnd(1,3)*st.pickMul);
     for(let i=0;i<s;i++) run.pickups.push({x:e.x+rnd(-16,16),y:e.y+rnd(-16,16),kind:"scrap",t:0}); }
-  if(e.coin==="c2"&&!S.seenC2){ S.seenC2=true; toast("NOVA MOEDA DETECTADA — COMPONENTES"); persist(); }
-  if(e.coin==="c3"&&!S.seenC3){ S.seenC3=true; toast("NOVA MOEDA DETECTADA — NÚCLEOS"); persist(); }
+  if(e.coin==="c2"&&!S.seenC2){ S.seenC2=true; toast("NOVA MOEDA DETECTADA \u2014 COMPONENTES"); persist(); }
+  if(e.coin==="c3"&&!S.seenC3){ S.seenC3=true; toast("NOVA MOEDA DETECTADA \u2014 N\u00DACLEOS"); persist(); }
 }
 function damagePlayer(dmg){
   const p=run.p, st=stats();
   if(p.iframes>0) return;
-  p.hp-=dmg*st.dmgTaken; p.iframes=Math.max(p.iframes,.35);
+  p.hp-=dmg*st.dmgTaken; p.iframes=Math.max(p.iframes,.35); p.lastHurtT=run.t;
   SFX.hurt(); run.shake=10; burst(p.x,p.y,"#E8434A",14,220);
   if(p.hp<=0) endRun();
 }
 
-/* ---------- fim de run / progressão ---------- */
 function advancePhase(){
   run.depth++; run.killsPhase=0; run.spawnPool=phaseQuota(run.depth);
-  SFX.phase(); toast("PROFUNDIDADE "+run.depth+" ALCANÇADA");
+  SFX.phase(); toast("PROFUNDIDADE "+run.depth+" ALCAN\u00C7ADA");
   if(run.depth>S.bestDepth){ S.bestDepth=run.depth; }
-  if(run.depth>=3 && !S.tree2){ S.tree2=true; SFX.key(); toast("PROTOCOLO VITAL DESBLOQUEADO — NOVA ÁRVORE"); }
+  if(run.depth>=3 && !S.tree2){ S.tree2=true; SFX.key(); toast("PROTOCOLO VITAL DESBLOQUEADO \u2014 NOVA \u00C1RVORE"); }
   persist();
 }
 function endRun(){
   if(!run.on) return;
   run.on=false; SFX.playerDie();
-  run.pickups.forEach(pk=>collect(pk,true)); // regra de ouro: nunca volta vazio
+  run.pickups.forEach(pk=>collect(pk,true));
   setTimeout(()=>{ openMeta(); },900);
 }
 function collect(pk,silent){
@@ -503,7 +560,6 @@ function collect(pk,silent){
   persist();
 }
 
-/* ---------- loop ---------- */
 let paused=false, last=0;
 function togglePause(){ if(!run.on) return; paused=!paused;
   document.getElementById("pause-screen").classList.toggle("hidden",!paused); }
@@ -517,12 +573,17 @@ function frame(ts){
 function update(dt){
   const st=stats(), p=run.p;
   run.t+=dt;
-  let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
-  if(dx||dy){ const m=Math.hypot(dx,dy); p.fx=dx/m; p.fy=dy/m;
-    p.x+=dx/m*st.spd*dt; p.y+=dy/m*st.spd*dt; }
+  if(run.t < p.dashUntil){
+    p.x+=p.dashDx*950*dt; p.y+=p.dashDy*950*dt;
+  } else {
+    let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+    if(dx||dy){ const m=Math.hypot(dx,dy); p.fx=dx/m; p.fy=dy/m;
+      p.x+=dx/m*st.spd*dt; p.y+=dy/m*st.spd*dt; }
+  }
   p.x=Math.max(20,Math.min(W-20,p.x)); p.y=Math.max(20,Math.min(H-20,p.y));
   p.iframes=Math.max(0,p.iframes-dt);
-  if(p.hp<st.maxHp) p.hp=Math.min(st.maxHp,p.hp+st.regen*dt);
+  /* v0.3: regen fora de combate — só após 3s sem tomar dano */
+  if(p.hp<st.maxHp && run.t-p.lastHurtT>3) p.hp=Math.min(st.maxHp,p.hp+st.regen*dt);
   if(p.dashCharges<st.dashMax && run.t-p.dashT>st.dashCd){ p.dashCharges++; p.dashT=run.t; }
   if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*dt);
   if(p.heat>85 && Math.random()<dt*3) SFX.warnHot();
@@ -543,17 +604,17 @@ function update(dt){
       if(d>360) { e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
       else if(d<230){ e.x-=Math.cos(a)*e.spd*.8*dt; e.y-=Math.sin(a)*e.spd*.8*dt; }
       e.atkT+=dt;
-      if(e.atkT>1.9){ e.wind+=dt;
-        if(e.wind>.5){ e.wind=0; e.atkT=0;
-          run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*340,vy:Math.sin(a)*340,dmg:e.dmg,life:2.4});
+      if(e.atkT>1.35){ e.wind+=dt;
+        if(e.wind>.4){ e.wind=0; e.atkT=0;
+          run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,dmg:e.dmg,life:2.4});
           tone(340,180,.12,"square",.12); } }
     } else {
       if(e.wind>0){ e.wind+=dt;
-        if(e.wind>.42){ e.wind=0; e.atkT=run.t;
+        if(e.wind>.34){ e.wind=0; e.atkT=run.t;
           if(dist(e,p)<e.size+52) damagePlayer(e.dmg); } }
       else{
         if(d>e.size+34){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
-        else if(run.t-e.atkT>.8) e.wind=.001;
+        else if(run.t-e.atkT>.55) e.wind=.001;
       }
     }
   });
@@ -588,7 +649,6 @@ function update(dt){
   run.shake=Math.max(0,run.shake-30*dt);
 }
 
-/* ---------- render ---------- */
 function render(){
   cx.save();
   if(run.shake>0) cx.translate(rnd(-run.shake,run.shake),rnd(-run.shake,run.shake));
@@ -617,7 +677,7 @@ function render(){
   run.enemies.forEach(e=>{
     cx.save(); cx.translate(e.x,e.y);
     if(e.wind>0){ cx.strokeStyle="rgba(255,201,77,.8)"; cx.lineWidth=2;
-      cx.beginPath(); cx.arc(0,0,e.size+8,0,Math.PI*2*(e.wind/.45)); cx.stroke(); }
+      cx.beginPath(); cx.arc(0,0,e.size+8,0,Math.PI*2*Math.min(e.wind/.36,1)); cx.stroke(); }
     cx.fillStyle=e.flash>0?"#FFFFFF":e.color;
     if(e.tier===2){ cx.rotate(run.t*.8); cx.fillRect(-e.size,-e.size,e.size*2,e.size*2);
       cx.strokeStyle="#E8EEF1"; cx.lineWidth=2; cx.strokeRect(-e.size,-e.size,e.size*2,e.size*2); }
@@ -630,6 +690,8 @@ function render(){
   run.bullets.forEach(b=>{ cx.fillStyle=b.crit?"#FFC94D":"#E8EEF1";
     cx.fillRect(b.x-2.5,b.y-2.5,5,5); });
   run.ebullets.forEach(b=>{ cx.fillStyle="#E8434A"; cx.beginPath(); cx.arc(b.x,b.y,5,0,7); cx.fill(); });
+  if(run.t<p.dashUntil){ cx.globalAlpha=.4; cx.fillStyle="#46E0D4";
+    cx.fillRect(p.x-p.dashDx*30-10,p.y-p.dashDy*30-10,20,20); cx.globalAlpha=1; }
   cx.save(); cx.translate(p.x,p.y);
   if(p.iframes>0 && Math.floor(run.t*20)%2===0) cx.globalAlpha=.35;
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
@@ -656,7 +718,6 @@ function render(){
   cx.restore();
 }
 
-/* ---------- HUD DOM ---------- */
 const $=id=>document.getElementById(id);
 function hud(){
   if(!run.on){ return; }
@@ -664,7 +725,7 @@ function hud(){
   $("hp-bar").firstElementChild.style.transform=`scaleX(${Math.max(p.hp,0)/st.maxHp})`;
   $("heat-bar").firstElementChild.style.transform=`scaleX(${p.heat/100})`;
   const ht=$("heat-txt"), hf=heatFactor(p.heat);
-  ht.textContent = hf<1 ? `CALOR ${Math.round(p.heat)}% — EFICIÊNCIA ${Math.round(hf*100)}%`
+  ht.textContent = hf<1 ? `CALOR ${Math.round(p.heat)}% \u2014 EFICI\u00CANCIA ${Math.round(hf*100)}%`
                         : `CALOR ${Math.round(p.heat)}%`;
   ht.classList.toggle("hot",p.heat>85);
   $("hud-tr").innerHTML =
@@ -673,42 +734,41 @@ function hud(){
     (S.seenC3?`<span class="coin c3"></span>${S.c3} &nbsp;`:"")+
     `<span class="coin cs"></span>${S.scrap}<br>`+
     `<b>${WEAPONS[S.equipped].name}</b><br>`+
-    `ESQUIVA ${"◆".repeat(p.dashCharges)}${"◇".repeat(Math.max(0,st.dashMax-p.dashCharges))}`;
+    `ESQUIVA ${"\u25C6".repeat(p.dashCharges)}${"\u25C7".repeat(Math.max(0,st.dashMax-p.dashCharges))}`;
   let dm="";
   for(let d=Math.max(1,run.depth-2); d<=run.depth+2; d++)
-    dm+=`<div class="tick ${d===run.depth?'cur':''}">— NÍVEL ${String(d).padStart(2,"0")}</div>`;
+    dm+=`<div class="tick ${d===run.depth?'cur':''}">\u2014 N\u00CDVEL ${String(d).padStart(2,"0")}</div>`;
   $("depth-meter").innerHTML=dm;
   $("gren-hud").innerHTML = S.grenade
     ? (run.t-p.grenT>=8 ? `GRANADA <b>PRONTA [Q]</b>` : `GRANADA ${Math.ceil(8-(run.t-p.grenT))}s`)
     : "";
 }
 
-/* ---------- telas meta ---------- */
 function openMeta(){
   $("meta-screen").classList.remove("hidden");
-  $("meta-sub").textContent = `RELATÓRIO DA DESCIDA ${String(S.runs).padStart(3,"0")}`;
+  $("meta-sub").textContent = `RELAT\u00D3RIO DA DESCIDA ${String(S.runs).padStart(3,"0")}`;
   $("summary").innerHTML =
     `<div>PROFUNDIDADE<b>${run.depth}</b></div>`+
     `<div>RECORDE<b>${S.bestDepth}</b></div>`+
     `<div>ABATES<b>${run.kills}</b></div>`+
     `<div>SUCATA GANHA<b>+${run.earned.scrap}</b></div>`;
-  renderWallet(); renderTrees(); renderArsenal();
+  renderWallet(); renderTrees(); renderArsenal(); renderStats();
 }
 function renderWallet(){
   $("wallet").innerHTML =
     `<span><span class="coin c1"></span>SUCATA DE SENTINELA <b>${S.c1}</b> <i style="color:var(--steel-dim)">(+${run.earned.c1||0})</i></span>`+
     `<span><span class="coin c2"></span>COMPONENTES <b>${S.c2}</b> <i style="color:var(--steel-dim)">(+${run.earned.c2||0})</i></span>`+
-    (S.seenC3?`<span><span class="coin c3"></span>NÚCLEOS <b>${S.c3}</b></span>`:"")+
+    (S.seenC3?`<span><span class="coin c3"></span>N\u00DACLEOS <b>${S.c3}</b></span>`:"")+
     `<span><span class="coin cs"></span>SUCATA BRUTA <b>${S.scrap}</b> <i style="color:var(--steel-dim)">(compra armas)</i></span>`;
 }
-const COIN_NAME={c1:"sucata",c2:"componentes",c3:"núcleos",scrap:"sucata bruta"};
+const COIN_NAME={c1:"sucata",c2:"componentes",c3:"n\u00FAcleos",scrap:"sucata bruta"};
 function renderTrees(){
   const box=$("trees-box"); box.innerHTML="";
   TREES.forEach((tree,ti)=>{
     const div=document.createElement("div"); div.className="tree";
     if(ti===1 && !S.tree2){
       div.innerHTML=`<h3>${tree.name}</h3><div class="tdesc">${tree.desc}</div>
-        <div class="tree-locked">BLOQUEADO — alcance a PROFUNDIDADE 3 para sintetizar este protocolo.</div>`;
+        <div class="tree-locked">BLOQUEADO \u2014 alcance a PROFUNDIDADE 3 para sintetizar este protocolo.</div>`;
       box.appendChild(div); return;
     }
     div.innerHTML=`<h3>${tree.name}</h3><div class="tdesc">${tree.desc}</div>`;
@@ -723,11 +783,11 @@ function renderTrees(){
          <div class="n-desc">${locked?"Requer: "+tree.nodes.find(x=>x.id===n.req).n:n.d}</div></div>
          <div class="n-lv">${cur}/${n.max}</div>`;
       const b=document.createElement("button"); b.className="buy";
-      b.textContent = maxed?"MÁX":`${cost} ${COIN_NAME[n.coin]}`;
+      b.textContent = maxed?"M\u00C1X":`${cost} ${COIN_NAME[n.coin]}`;
       b.disabled=!can;
       b.onclick=()=>{ if(S[n.coin]<cost){SFX.deny();return;}
         S[n.coin]-=cost; S.nodes[n.id]=cur+1; persist();
-        (n.key?SFX.key():SFX.buy()); renderWallet(); renderTrees(); };
+        (n.key?SFX.key():SFX.buy()); renderWallet(); renderTrees(); renderStats(); };
       el.appendChild(b); div.appendChild(el);
     });
     box.appendChild(div);
@@ -743,15 +803,15 @@ function renderArsenal(){
     const b=document.createElement("button"); b.className="buy";
     if(!owned){ b.textContent=`${w.cost} sucata bruta`; b.disabled=S.scrap<w.cost;
       b.onclick=()=>{ if(S.scrap<w.cost){SFX.deny();return;}
-        S.scrap-=w.cost; S.weapons.push(id); S.equipped=id; persist(); SFX.buy(); renderWallet(); renderArsenal(); };
+        S.scrap-=w.cost; S.weapons.push(id); S.equipped=id; persist(); SFX.buy(); renderWallet(); renderArsenal(); renderStats(); };
     } else if(!eq){ b.textContent="EQUIPAR";
-      b.onclick=()=>{ S.equipped=id; persist(); SFX.buy(); renderArsenal(); };
+      b.onclick=()=>{ S.equipped=id; persist(); SFX.buy(); renderArsenal(); renderStats(); };
     } else { b.textContent="EM USO"; b.disabled=true; }
     el.appendChild(b); box.appendChild(el);
   });
   const g=document.createElement("div"); g.className="wpn";
   g.innerHTML=`<div><div class="w-name">GRANADA DE PLASMA ${S.grenade?'<span style="color:var(--teal);font-size:10px">// ADQUIRIDA</span>':""}</div>
-    <div class="w-desc">Consumível de área [Q], recarga de 8s. Resposta ao cerco quando o êmbolo é arriscado demais.</div></div>`;
+    <div class="w-desc">Consum\u00EDvel de \u00E1rea [Q], recarga de 8s. Resposta ao cerco quando o \u00EAmbolo \u00E9 arriscado demais.</div></div>`;
   const gb=document.createElement("button"); gb.className="buy";
   if(!S.grenade){ gb.textContent=`${GRENADE_COST} sucata bruta`; gb.disabled=S.scrap<GRENADE_COST;
     gb.onclick=()=>{ if(S.scrap<GRENADE_COST){SFX.deny();return;}
@@ -759,18 +819,56 @@ function renderArsenal(){
   else { gb.textContent="ADQUIRIDA"; gb.disabled=true; }
   g.appendChild(gb); box.appendChild(g);
 }
+/* aba de atributos — o efeito real dos upgrades, visível */
+function renderStats(){
+  const st=stats(), w=WEAPONS[S.equipped];
+  const shotDmg = w.dmg*st.dmgMul;
+  const shotsPerSec = (1/(w.interval/st.rateMul)).toFixed(1);
+  const dps = (shotDmg * w.pellets * (st.dshot?2:1) * (1/(w.interval/st.rateMul))
+    * (1 + st.critC*(st.critD-1))).toFixed(1);
+  const rows=[
+    ["Arma equipada", w.name, true],
+    ["Dano por proj\u00E9til", shotDmg.toFixed(1)+(w.pellets>1?` \u00D7${w.pellets}`:"")+(st.dshot?" \u00D72":"")],
+    ["Disparos/segundo", shotsPerSec],
+    ["DPS estimado (frio)", dps, true],
+    ["Chance de cr\u00EDtico", Math.round(st.critC*100)+"%"],
+    ["Dano cr\u00EDtico", "\u00D7"+st.critD.toFixed(2)],
+    ["Integridade m\u00E1xima", Math.round(st.maxHp)],
+    ["Regenera\u00E7\u00E3o", st.regen.toFixed(1)+"/s"],
+    ["Redu\u00E7\u00E3o de dano", Math.round((1-st.dmgTaken)*100)+"%"],
+    ["Velocidade", Math.round(st.spd)+" u/s"],
+    ["Dano do \u00EAmbolo", Math.round(st.meleeDmg)],
+    ["Resfriamento (ao acertar)", "-"+Math.round(st.meleeCool)+"\u00B0"],
+    ["Calor por disparo", (w.heat*st.heatMul).toFixed(1)],
+    ["Recarga da esquiva", st.dashCd.toFixed(2)+"s \u00D7"+st.dashMax],
+    ["Recursos coletados", "\u00D7"+st.pickMul.toFixed(2)],
+  ];
+  $("stats-grid").innerHTML = rows.map(r=>
+    `<div class="stat${r[2]?" hl":""}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
   document.querySelectorAll(".tabpage").forEach(x=>x.classList.remove("on"));
   t.classList.add("on"); $("tab-"+t.dataset.tab).classList.add("on");
 });
+const volSlider=$("vol-slider"), volVal=$("vol-val");
+volSlider.value=Math.round((S.volume??.7)*100); volVal.textContent=volSlider.value+"%";
+volSlider.oninput=()=>{ S.volume=volSlider.value/100; volVal.textContent=volSlider.value+"%";
+  muted=false; audio(); applyVolume(); persist(); SFX.buy(); };
+function openSettings(){ $("settings-screen").classList.remove("hidden"); }
+["btn-cfg-1","btn-cfg-2","btn-cfg-3"].forEach(id=>$(id).onclick=openSettings);
+$("btn-cfg-close").onclick=()=>$("settings-screen").classList.add("hidden");
+$("btn-wipe").onclick=()=>{ if(confirm("Apagar TODO o progresso salvo? Esta a\u00E7\u00E3o n\u00E3o pode ser desfeita.")){
+  const vol=S.volume; S=defaultSave(); S.volume=vol;
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){} memStore=null; persist();
+  $("settings-screen").classList.add("hidden");
+  $("meta-screen").classList.add("hidden");
+  $("pause-screen").classList.add("hidden"); paused=false; run.on=false;
+  $("start-screen").classList.remove("hidden"); } };
 $("btn-start").onclick=()=>{ audio(); $("start-screen").classList.add("hidden"); newRun(); };
 $("btn-run").onclick=()=>{ audio(); $("meta-screen").classList.add("hidden"); newRun(); };
 $("btn-resume").onclick=()=>togglePause();
 $("btn-abort").onclick=()=>{ paused=false; $("pause-screen").classList.add("hidden"); endRun(); };
-$("btn-wipe").onclick=()=>{ if(confirm("Apagar TODO o progresso salvo?")){
-  S=defaultSave(); try{localStorage.removeItem(SAVE_KEY);}catch(e){} memStore=null;
-  openMeta(); } };
 
 requestAnimationFrame(ts=>{ last=ts; requestAnimationFrame(frame); });
 </script>
