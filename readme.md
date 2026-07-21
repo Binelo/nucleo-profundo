@@ -1,5 +1,5 @@
 
-# Documento de Design — Núcelo Profundo (título provisório)
+# Documento de Design — Núcelo Profundo - protocolo de contenção (título provisório)
 
 > Versão 0.1 — documento vivo. As decisões marcadas com 🔒 são consideradas travadas; as marcadas com ❓ ainda estão em aberto.
 
