@@ -25,6 +25,10 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
 .hud{position:absolute;pointer-events:none;font-family:var(--font-m)}
 #hud-tl{top:14px;left:16px}
+#phase-wrap{top:14px;left:50%;transform:translateX(-50%);text-align:center}
+#phase-bar{width:280px;margin:0 auto}
+#phase-bar>i{background:linear-gradient(90deg,var(--hazard-dim),var(--hazard))}
+#phase-bar.bossy>i{background:var(--corrupt);animation:blink .6s steps(2) infinite}
 .bar{height:12px;width:220px;background:#0a0e11;border:1px solid var(--line);position:relative}
 .bar>i{position:absolute;inset:1px;transform-origin:left;background:var(--teal)}
 #hp-bar>i{background:linear-gradient(90deg,#2fbf9f,var(--teal))}
@@ -128,6 +132,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div class="bar-label">Integridade</div>
       <div class="bar" id="hp-bar"><i></i></div>
     </div>
+    <div class="hud" id="phase-wrap">
+      <div class="bar-label" id="phase-label">NÍVEL 01</div>
+      <div class="bar" id="phase-bar"><i></i></div>
+    </div>
     <div class="hud" id="hud-tr"></div>
     <div class="hud" id="depth-meter"></div>
     <div class="hud" id="heat-wrap">
@@ -141,7 +149,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
     <div class="screen" id="start-screen">
       <div class="panel">
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.4</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.5</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -227,18 +235,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - inimigos batem ~2,5x mais forte e atacam mais rápido
    - regeneração só ativa após 3s sem tomar dano
    v0.4 (playtest 2):
-   - BUG corrigido: spread sobrescrevia o HP escalado (inimigos
-     nasciam com barra pela metade)
-   - guardião (boss) no fim de cada fase; matá-lo restaura a
-     integridade e inicia a próxima fase
-   - cooldown do êmbolo maior (0,5s → 0,8s)
-   - melee inimigo ainda mais frequente
-   - composição garantida: sempre há inimigos à distância;
-     bombardeiro (explosão em área) a partir da fase 3;
-     lançadora de mísseis interceptáveis a partir da fase 5
-     (míssil abatido explode DANIFICANDO os inimigos ao redor)
-   - velocidade dos inimigos escala +3%/fase (anti-kiting circular)
-   - drop de sucata bruta aumentado
+   - guardião de fim de fase; bombardeiro; lançadora de mísseis;
+     bugs de HP/ranged corrigidos; composição garantida
+   v0.5 (playtest 2b):
+   - inimigos à distância fazem strafe lateral (não ficam parados)
+   - bombardeiro: telegraph ÚNICO (a carga é o aviso), só detona
+     bem perto (45px) e ficou um pouco mais rápido
+   - inimigos não saem mais dos limites da arena
+   - escopeta: alcance ~metade da tela com queda de dano por
+     distância (letal perto, fraca longe — não mais inútil)
+   - barra de progresso da fase no topo (vira aviso do guardião)
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -267,8 +273,8 @@ let S = Object.assign(defaultSave(), loadSave()||{});
 const WEAPONS = {
   pistol:{ name:"PISTOLA DE ARCO", desc:"Coringa equilibrada. Sem picos, sem fraquezas.",
     dmg:9, interval:.22, heat:6, speed:640, spread:.035, pellets:1, pierce:0, life:1.4, cost:0 },
-  shotgun:{ name:"FRAGMENTADORA", desc:"Cone largo, dano brutal de perto. Quase inútil de longe.",
-    dmg:5.5, interval:.75, heat:14, speed:560, spread:.42, pellets:7, pierce:0, life:.32, cost:120 },
+  shotgun:{ name:"FRAGMENTADORA", desc:"Cone largo com queda de dano: devastadora de perto, fraca ao longe.",
+    dmg:6, interval:.75, heat:14, speed:560, spread:.42, pellets:7, pierce:0, life:1.05, cost:120, falloff:true },
   smg:{ name:"AGULHADOR", desc:"Dano contínuo altíssimo — esquenta muito rápido. Hard mode de calor.",
     dmg:5.5, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:200 },
   sniper:{ name:"LANÇA FERROVIÁRIA", desc:"Atravessa tudo que estiver alinhado. Sofre contra enxames.",
@@ -429,7 +435,7 @@ function pickEnemyType(d){
 const ETYPES = {
   runner:{ hp:30, spd:158, dmg:28, size:16, color:"#E8434A", coin:"c1", cAmt:[2,3], tier:0 },
   shooter:{hp:26, spd:110, dmg:22, size:15, color:"#D66A4B", coin:"c1", cAmt:[2,3], tier:0, ranged:true },
-  bomber:{ hp:22, spd:140, dmg:32, size:14, color:"#E8A13A", coin:"c1", cAmt:[2,3], tier:0, bomber:true },
+  bomber:{ hp:22, spd:152, dmg:32, size:14, color:"#E8A13A", coin:"c1", cAmt:[2,3], tier:0, bomber:true },
   brute:{ hp:95,  spd:128, dmg:44, size:22, color:"#B33A7E", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3] },
   gunner:{ hp:75, spd:95,  dmg:34, size:20, color:"#9C4BD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3], ranged:true },
   launcher:{ hp:70, spd:80, dmg:44, size:19, color:"#4B9CD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,2], launcher:true },
@@ -445,6 +451,7 @@ function spawnEnemy(){
      escalado — inimigos nasciam com a barra pela metade. Base primeiro. */
   run.enemies.push(Object.assign({}, base, { type, x, y, hp, max:hp,
     spd: base.spd*(1+.03*(run.depth-1)),   // +3%/fase: aperta o kiting circular
+    strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
     atkT:0, wind:0, flash:0 }));
 }
 /* guardião de fim de fase (v0.4) */
@@ -485,7 +492,8 @@ function tryShoot(st,dt){
       const dmgF = hf<1 ? (1-.3*(1-hf)/.55) : 1;
       let dmg=w.dmg*st.dmgMul*dmgF, crit=Math.random()<st.critC;
       if(crit) dmg*=st.critD;
-      run.bullets.push({x:p.x,y:p.y,vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,
+      run.bullets.push({x:p.x,y:p.y,ox:p.x,oy:p.y,falloff:!!w.falloff,
+        vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed,
         dmg, crit, pierce:w.pierce, life:w.life, hitset:new Set()});
     }
   }
@@ -553,8 +561,9 @@ function killEnemy(e){
   e.dead=true; SFX.die(e.tier>1); burst(e.x,e.y,e.color,e.tier?22:12,e.tier?260:180);
   run.kills++; run.killsPhase++; S.totalKills++;
   const st=stats();
-  /* bombardeiro: qualquer morte arma a detonação telegrafada */
-  if(e.bomber) run.hazards.push({x:e.x,y:e.y,t:0,delay:.5,r:95,dmg:e.dmg,done:false});
+  /* bombardeiro: morte por dano = detonação telegrafada (.5s);
+     autodetonação = a carga JÁ foi o aviso, explode imediato */
+  if(e.bomber) run.hazards.push({x:e.x,y:e.y,t:0,delay:e.selfDet?0:.5,r:95,dmg:e.dmg,done:false});
   /* guardião: recompensa por tier + cura total + próxima fase */
   if(e.boss){
     const d=run.depth, drop=(kind,a,b)=>{ const n=Math.round(rnd(a,b)*st.pickMul);
@@ -671,9 +680,12 @@ function update(dt){
       e.x=Math.max(30,Math.min(W-30,e.x)); e.y=Math.max(30,Math.min(H-30,e.y));
     }
     else if(e.launcher){
-      /* lançadora: mantém distância e dispara mísseis interceptáveis */
+      /* lançadora: mantém distância, faz strafe e dispara mísseis */
       if(d>420){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
       else if(d<300){ e.x-=Math.cos(a)*e.spd*.7*dt; e.y-=Math.sin(a)*e.spd*.7*dt; }
+      else{ e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(.8,1.8); }
+        e.x+=Math.cos(a+Math.PI/2)*e.spd*.6*e.strafe*dt;
+        e.y+=Math.sin(a+Math.PI/2)*e.spd*.6*e.strafe*dt; }
       e.atkT+=dt;
       if(e.atkT>3){ e.wind+=dt;
         if(e.wind>.55){ e.wind=0; e.atkT=0;
@@ -681,17 +693,21 @@ function update(dt){
           tone(220,120,.25,"sawtooth",.2); noise(.3,.2,2000,300); } }
     }
     else if(e.bomber){
-      /* bombardeiro: corre até você e se detona */
+      /* bombardeiro: só arma a carga BEM perto; a carga é o único aviso */
       if(e.wind>0){ e.wind+=dt;
-        if(e.wind>.5) killEnemy(e); }
+        if(e.wind>.5){ e.selfDet=true; killEnemy(e); } }
       else{
         e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt;
-        if(d<70) e.wind=.001;
+        if(d<45) e.wind=.001;
       }
     }
     else if(e.ranged){
       if(d>360) { e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
       else if(d<230){ e.x-=Math.cos(a)*e.spd*.8*dt; e.y-=Math.sin(a)*e.spd*.8*dt; }
+      else{ /* v0.5: strafe lateral — nunca fica parado */
+        e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(.8,1.8); }
+        e.x+=Math.cos(a+Math.PI/2)*e.spd*.65*e.strafe*dt;
+        e.y+=Math.sin(a+Math.PI/2)*e.spd*.65*e.strafe*dt; }
       e.atkT+=dt;
       if(e.atkT>1.35){ e.wind+=dt;
         if(e.wind>.4){ e.wind=0; e.atkT=0;
@@ -707,6 +723,10 @@ function update(dt){
         else if(run.t-e.atkT>.4) e.wind=.001;
       }
     }
+    /* v0.5: quem já entrou na arena não sai mais dos limites */
+    if(!e.entered && e.x>e.size && e.x<W-e.size && e.y>e.size && e.y<H-e.size) e.entered=true;
+    if(e.entered){ e.x=Math.max(e.size,Math.min(W-e.size,e.x));
+      e.y=Math.max(e.size,Math.min(H-e.size,e.y)); }
   });
   run.enemies=run.enemies.filter(e=>!e.dead);
   run.bullets.forEach(b=>{
@@ -714,7 +734,13 @@ function update(dt){
     run.enemies.forEach(e=>{
       if(e.dead||b.hitset.has(e)) return;
       if(Math.hypot(e.x-b.x,e.y-b.y)<e.size+4){
-        b.hitset.add(e); damageEnemy(e,b.dmg,b.crit,false);
+        b.hitset.add(e);
+        /* v0.5: queda de dano por distância (escopeta) — 100% perto,
+           ~30% no alcance máximo (~meia tela) */
+        let dd=b.dmg;
+        if(b.falloff){ const trav=Math.hypot(b.x-b.ox,b.y-b.oy);
+          dd*=Math.max(.3, 1 - (trav/640)*.7); }
+        damageEnemy(e,dd,b.crit,false);
         if(b.pierce>0) b.pierce--; else b.life=0;
       }});
     /* interceptar mísseis: abatido, explode DANIFICANDO os inimigos ao redor */
@@ -883,6 +909,16 @@ function hud(){
   ht.textContent = hf<1 ? `CALOR ${Math.round(p.heat)}% \u2014 EFICI\u00CANCIA ${Math.round(hf*100)}%`
                         : `CALOR ${Math.round(p.heat)}%`;
   ht.classList.toggle("hot",p.heat>85);
+  /* barra de progresso da fase */
+  const quota=phaseQuota(run.depth), pb=$("phase-bar"), pl=$("phase-label");
+  if(run.bossUp){
+    pl.textContent="GUARDI\u00C3O DO N\u00CDVEL "+String(run.depth).padStart(2,"0");
+    pb.firstElementChild.style.transform="scaleX(1)"; pb.classList.add("bossy");
+  } else {
+    pl.textContent=`N\u00CDVEL ${String(run.depth).padStart(2,"0")} \u2014 ${Math.min(run.killsPhase,quota)}/${quota}`;
+    pb.firstElementChild.style.transform=`scaleX(${Math.min(run.killsPhase/quota,1)})`;
+    pb.classList.remove("bossy");
+  }
   $("hud-tr").innerHTML =
     `<span class="coin c1"></span>${S.c1} &nbsp;`+
     (S.seenC2?`<span class="coin c2"></span>${S.c2} &nbsp;`:"")+
