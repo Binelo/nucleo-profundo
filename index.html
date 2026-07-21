@@ -47,8 +47,13 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
 #depth-meter{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:10px;letter-spacing:.15em}
 #depth-meter .tick{width:26px;border-top:1px solid var(--line);padding:6px 0 6px 8px;color:var(--steel-dim);white-space:nowrap}
 #depth-meter .tick.cur{color:var(--hazard);border-color:var(--hazard)}
-#gren-hud{position:absolute;bottom:18px;right:20px;font-size:11px;color:var(--steel-dim);letter-spacing:.1em}
-#gren-hud b{color:var(--warn)}
+#cd-hud{position:absolute;bottom:18px;right:20px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.cd{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.12em;color:var(--steel-dim)}
+.cd b{color:var(--white);font-weight:600;border:1px solid var(--line);padding:1px 5px;background:var(--panel2);font-size:9px}
+.cd .cbar{width:74px;height:7px;background:#0a0e11;border:1px solid var(--line);position:relative}
+.cd .cbar i{position:absolute;inset:1px;transform-origin:left;background:var(--steel-dim)}
+.cd.ready{color:var(--steel)}
+.cd.ready .cbar i{background:var(--teal)}
 #toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
 .toast-msg{font-family:var(--font-d);font-weight:700;letter-spacing:.35em;font-size:18px;color:var(--white);
   background:rgba(11,15,18,.85);border:1px solid var(--line);border-left:3px solid var(--hazard);
@@ -142,14 +147,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div id="heat-bar"><i></i></div>
       <div id="heat-txt">CALOR 0%</div>
     </div>
-    <div class="hud" id="gren-hud"></div>
+    <div class="hud" id="cd-hud"></div>
     <div class="hud" id="toast"></div>
     <div id="mute-hint">M som · P pausa</div>
 
     <div class="screen" id="start-screen">
       <div class="panel">
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.5</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.7</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -238,13 +243,22 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - guardião de fim de fase; bombardeiro; lançadora de mísseis;
      bugs de HP/ranged corrigidos; composição garantida
    v0.5 (playtest 2b):
-   - inimigos à distância fazem strafe lateral (não ficam parados)
-   - bombardeiro: telegraph ÚNICO (a carga é o aviso), só detona
-     bem perto (45px) e ficou um pouco mais rápido
-   - inimigos não saem mais dos limites da arena
-   - escopeta: alcance ~metade da tela com queda de dano por
-     distância (letal perto, fraca longe — não mais inútil)
-   - barra de progresso da fase no topo (vira aviso do guardião)
+   - strafe dos ranged; bombardeiro telegraph único; clamp da
+     arena; escopeta com falloff; barra de progresso da fase
+   v0.6 (playtest 3):
+   - lançadora na fase 4; coletáveis expiram; granada visível;
+     HUD de recargas
+   v0.7 (playtest 3b):
+   - 4 guardiões distintos, rotacionando a cada 2 níveis:
+     N1-2  GUARDIÃO — investida + rajada radial (o original)
+     N3-4  CUSTÓDIO BLINDADO — escudo cinético IMUNE a projéteis,
+           só o êmbolo rompe; ao romper, 5s de vulnerabilidade,
+           depois o escudo se refaz a 60%; golpe de solo + anel
+     N5-6  ENXAMEADOR — invoca lacaios, salta para longe de você,
+           espirais de projéteis
+     N7-8  ARTILHEIRO ORBITAL — fica longe, dispara mísseis
+           interceptáveis e artilharia telegrafada na sua posição
+     (do nível 9 em diante o ciclo repete, escalado)
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -406,7 +420,7 @@ function newRun(){
         dashT:-9, dashCharges:st.dashMax, dashUntil:0, dashDx:1, dashDy:0,
         iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, fx:1, fy:0 },
     bullets:[], ebullets:[], enemies:[], pickups:[], parts:[], texts:[],
-    missiles:[], hazards:[], bossUp:false,
+    missiles:[], hazards:[], grens:[], rings:[], bossUp:false,
     spawnPool:phaseQuota(1), spawnT:0, shake:0,
   });
   S.runs++; persist();
@@ -422,8 +436,8 @@ function pickEnemyType(d){
   if(d<=1)      pool=[["runner",.7],["shooter",.3]];
   else if(d===2)pool=[["runner",.42],["shooter",.28],["brute",.15],["gunner",.15]];
   else if(d===3)pool=[["brute",.38],["gunner",.32],["bomber",.3]];
-  else if(d===4)pool=[["brute",.28],["gunner",.25],["bomber",.2],["elite",.27]];
-  else          pool=[["elite",.38],["brute",.14],["gunner",.2],["bomber",.13],["launcher",.15]];
+  else if(d===4)pool=[["brute",.22],["gunner",.26],["bomber",.18],["elite",.22],["launcher",.12]];
+  else          pool=[["elite",.36],["brute",.12],["gunner",.2],["bomber",.12],["launcher",.2]];
   let r=Math.random();
   for(const [t,w] of pool){ if(r<w) return t; r-=w; }
   return pool[0][0];
@@ -454,14 +468,31 @@ function spawnEnemy(){
     strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
     atkT:0, wind:0, flash:0 }));
 }
-/* guardião de fim de fase (v0.4) */
+/* guardiões de fim de fase (v0.7): 4 tipos, um novo a cada 2 níveis */
 function spawnBoss(){
   run.bossUp=true;
   const d=run.depth, hp=Math.round(320*(1+.55*(d-1)));
-  run.enemies.push({ type:"boss", boss:true, x:W/2, y:110, hp, max:hp,
-    spd:74, dmg:36+6*d, size:44, color:"#C2483F", coin:"c1", cAmt:[0,0], tier:3,
-    atkT:0, wind:0, flash:0, charging:0, cdx:0, cdy:0 });
-  SFX.phase(); toast("GUARDI\u00C3O DO N\u00CDVEL "+String(d).padStart(2,"0"));
+  const kind=Math.floor((d-1)/2)%4;
+  const names=["GUARDI\u00C3O","CUST\u00D3DIO BLINDADO","ENXAMEADOR","ARTILHEIRO ORBITAL"];
+  const colors=["#C2483F","#7E8CA0","#B33A7E","#4B9CD6"];
+  const b={ type:"boss", boss:true, bkind:kind, x:W/2, y:110, hp, max:hp,
+    spd:74, dmg:36+6*d, size:44, color:colors[kind], coin:"c1", cAmt:[0,0], tier:3,
+    atkT:0, atk2:0, wind:0, flash:0, charging:0, cdx:0, cdy:0,
+    spiral:0, expose:0, shield:0, shMax:0, strafe:1, strafeT:1 };
+  if(kind===1){ b.shMax=Math.round(hp*.5); b.shield=b.shMax; b.spd=58; }
+  if(kind===2){ b.spd=95; b.size=38; }
+  if(kind===3){ b.spd=85; b.size=40; }
+  run.enemies.push(b);
+  SFX.phase(); toast(names[kind]+" DO N\u00CDVEL "+String(d).padStart(2,"0"));
+  if(kind===1) toast("ESCUDO CIN\u00C9TICO \u2014 S\u00D3 O \u00CAMBOLO ROMPE");
+}
+/* lacaios invocados pelo Enxameador */
+function spawnMinionAt(type,x,y){
+  const base=ETYPES[type], hp=base.hp*phaseHpMul(run.depth);
+  run.enemies.push(Object.assign({}, base, { type, x, y, hp, max:hp,
+    spd: base.spd*(1+.03*(run.depth-1)),
+    strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
+    atkT:0, wind:0, flash:0, entered:true }));
 }
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -471,6 +502,11 @@ function burst(x,y,c,n=10,sp=180){ for(let i=0;i<n;i++){ const a=Math.random()*M
   run.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.25,.6),c}); } }
 function toast(msg){ const d=document.createElement("div"); d.className="toast-msg"; d.textContent=msg;
   document.getElementById("toast").appendChild(d); setTimeout(()=>d.remove(),3300); }
+/* v0.6: coletável nasce com impulso e se espalha */
+function dropPickup(x,y,kind){ const a=Math.random()*Math.PI*2, s=rnd(50,180);
+  run.pickups.push({x,y,kind,t:0,vx:Math.cos(a)*s,vy:Math.sin(a)*s}); }
+/* anel visual de explosão */
+function ring(x,y,r){ run.rings.push({x,y,r,t:0}); }
 
 function heatFactor(h){
   if(h<=60) return 1;
@@ -511,7 +547,7 @@ function tryMelee(st){
     const ea=Math.atan2(e.y-p.y,e.x-p.x);
     let da=Math.abs(ea-ang); if(da>Math.PI)da=Math.PI*2-da;
     if(da<1.3){ damageEnemy(e, st.meleeDmg, false, true);
-      const kb=260; e.x+=Math.cos(ea)*kb*.12; e.y+=Math.sin(ea)*kb*.12; hitAny=true; }
+      if(!e.boss){ const kb=260; e.x+=Math.cos(ea)*kb*.12; e.y+=Math.sin(ea)*kb*.12; } hitAny=true; }
   });
   /* v0.2: resfria SOMENTE ao acertar — o calor é transferido no impacto.
      Golpe no vazio não resfria (mata o exploit de kiting à distância). */
@@ -543,14 +579,33 @@ function tryGrenade(){
   p.grenT=run.t;
   const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
   const d=Math.min(dist(p,mouse),380);
-  boom(p.x+Math.cos(a)*d, p.y+Math.sin(a)*d);
+  const tx=p.x+Math.cos(a)*d, ty=p.y+Math.sin(a)*d;
+  /* v0.6: granada visível em voo (~0,45s) com prévia da área no alvo */
+  const T=.45;
+  run.grens.push({x:p.x,y:p.y,tx,ty,vx:(tx-p.x)/T,vy:(ty-p.y)/T,t:0,T});
+  tone(500,700,.12,"sine",.18);
 }
 function boom(tx,ty){
-  SFX.boom(); run.shake=12;
+  SFX.boom(); run.shake=12; ring(tx,ty,130);
   burst(tx,ty,"#FF7A1C",30,320); burst(tx,ty,"#FFC94D",20,220);
   run.enemies.forEach(e=>{ if(Math.hypot(e.x-tx,e.y-ty)<130+e.size) damageEnemy(e,120,false,false); });
 }
 function damageEnemy(e,dmg,crit,melee){
+  /* v0.7: escudo cinético — imune a projéteis; só o êmbolo rompe */
+  if(e.shield>0){
+    e.flash=.06;
+    if(melee){
+      const chunk=dmg*3.2; e.shield-=chunk;
+      addText(e.x+rnd(-8,8), e.y-e.size-6, "-"+Math.round(chunk), "#46E0D4");
+      if(e.shield<=0){ e.shield=0; e.expose=5;
+        SFX.key(); toast("ESCUDO ROMPIDO \u2014 ATAQUE!");
+        burst(e.x,e.y,"#46E0D4",26,300); ring(e.x,e.y,e.size+16); }
+    } else {
+      addText(e.x+rnd(-8,8), e.y-e.size-6, "BLOQUEADO", "#5C6B73");
+      tone(900,600,.05,"triangle",.08);
+    }
+    return;
+  }
   e.hp-=dmg; e.flash=.08;
   addText(e.x+rnd(-8,8), e.y-e.size-6, Math.round(dmg), crit?"#FFC94D":(melee?"#46E0D4":"#E8EEF1"));
   if(!melee) SFX.hit();
@@ -567,7 +622,7 @@ function killEnemy(e){
   /* guardião: recompensa por tier + cura total + próxima fase */
   if(e.boss){
     const d=run.depth, drop=(kind,a,b)=>{ const n=Math.round(rnd(a,b)*st.pickMul);
-      for(let i=0;i<n;i++) run.pickups.push({x:e.x+rnd(-26,26),y:e.y+rnd(-26,26),kind,t:0}); };
+      for(let i=0;i<n;i++) dropPickup(e.x,e.y,kind); };
     if(d>=4){ drop("c3",2,3); drop("c2",2,3); }
     else if(d>=2){ drop("c2",2,4); drop("c1",3,5); }
     else drop("c1",5,8);
@@ -578,11 +633,11 @@ function killEnemy(e){
     return;
   }
   const amt=Math.round(rnd(e.cAmt[0],e.cAmt[1])*st.pickMul);
-  for(let i=0;i<amt;i++) run.pickups.push({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),kind:e.coin,t:0});
+  for(let i=0;i<amt;i++) dropPickup(e.x,e.y,e.coin);
   if(e.bonus){ const b=Math.round(rnd(e.bAmt[0],e.bAmt[1])*st.pickMul);
-    for(let i=0;i<b;i++) run.pickups.push({x:e.x+rnd(-16,16),y:e.y+rnd(-16,16),kind:e.bonus,t:0}); }
+    for(let i=0;i<b;i++) dropPickup(e.x,e.y,e.bonus); }
   if(Math.random()<.32){ const s=Math.round(rnd(2,4)*st.pickMul);
-    for(let i=0;i<s;i++) run.pickups.push({x:e.x+rnd(-16,16),y:e.y+rnd(-16,16),kind:"scrap",t:0}); }
+    for(let i=0;i<s;i++) dropPickup(e.x,e.y,"scrap"); }
   if(e.coin==="c2"&&!S.seenC2){ S.seenC2=true; toast("NOVA MOEDA DETECTADA \u2014 COMPONENTES"); persist(); }
   if(e.coin==="c3"&&!S.seenC3){ S.seenC3=true; toast("NOVA MOEDA DETECTADA \u2014 N\u00DACLEOS"); persist(); }
 }
@@ -645,7 +700,7 @@ function update(dt){
   if(mouse.r) tryMelee(st);
   run.spawnT-=dt;
   const alive=run.enemies.filter(e=>!e.dead).length;
-  const target=Math.min(3+run.depth,10);
+  const target=Math.min(3+run.depth+(run.depth>=4?2:0),12);
   if(run.spawnT<=0 && alive<target && run.spawnPool>0){
     spawnEnemy(); run.spawnPool--; run.spawnT=rnd(.3,.9);
   }
@@ -655,25 +710,77 @@ function update(dt){
     e.flash=Math.max(0,e.flash-dt);
     const d=dist(e,p), a=Math.atan2(p.y-e.y,p.x-e.x);
     if(e.boss){
-      /* guardião: alterna rajada radial e investida telegrafada */
-      e.atkT+=dt;
-      if(e.charging>0){
-        e.charging-=dt;
-        e.x+=e.cdx*540*dt; e.y+=e.cdy*540*dt;
-        if(d<e.size+26) { damagePlayer(e.dmg); e.charging=0; }
-      } else {
+      e.atkT+=dt; e.atk2+=dt;
+      if(e.bkind===1){
+        /* CUSTÓDIO BLINDADO: escudo (rompe no êmbolo), golpe de solo, anel de tiros */
+        if(e.expose>0){ e.expose-=dt;
+          if(e.expose<=0 && e.hp>0){ e.shield=Math.round(e.shMax*.6);
+            burst(e.x,e.y,"#46E0D4",14,200); tone(400,700,.2,"sine",.15); } }
         if(e.wind>0){ e.wind+=dt;
-          if(e.wind>.5){ e.wind=0; e.cdx=Math.cos(a); e.cdy=Math.sin(a); e.charging=.5;
-            noise(.2,.35,3000,400); } }
+          if(e.wind>.6){ e.wind=0;
+            run.hazards.push({x:e.x,y:e.y,t:0,delay:.05,r:150,dmg:e.dmg,done:false}); } }
         else{
-          if(d>e.size+40){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
-          if(e.atkT>2.1){ e.atkT=0;
-            if(Math.random()<.5){
-              for(let i=0;i<12;i++){ const ba=i/12*Math.PI*2;
-                run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(ba)*250,vy:Math.sin(ba)*250,
-                  dmg:Math.round(e.dmg*.45),life:2.8}); }
-              noise(.25,.3,1500,250);
-            } else e.wind=.001;
+          if(d>e.size+30){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+          if(d<130 && e.atkT>1.6){ e.atkT=0; e.wind=.001; }
+          if(e.atk2>2.6){ e.atk2=0;
+            for(let i=0;i<8;i++){ const ba=i/8*Math.PI*2 + (e.spiral+=.4);
+              run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(ba)*230,vy:Math.sin(ba)*230,
+                dmg:Math.round(e.dmg*.4),life:3}); }
+            noise(.2,.25,1200,200); }
+        }
+      }
+      else if(e.bkind===2){
+        /* ENXAMEADOR: salta para longe, invoca lacaios, espirais */
+        if(e.charging>0){ e.charging-=dt; e.x+=e.cdx*430*dt; e.y+=e.cdy*430*dt; }
+        else if(d<170){ const fa=a+Math.PI+rnd(-.6,.6);
+          e.cdx=Math.cos(fa); e.cdy=Math.sin(fa); e.charging=.32; SFX.dodge(); }
+        else if(d>380){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+        if(e.atkT>3.2){ e.atkT=0;
+          const n=run.enemies.filter(x=>!x.dead&&!x.boss).length;
+          if(n<8){ ["runner","runner","bomber"].forEach(tp=>
+              spawnMinionAt(tp, e.x+rnd(-60,60), e.y+rnd(-60,60)));
+            burst(e.x,e.y,e.color,16,240); tone(300,500,.2,"sine",.2); } }
+        if(e.atk2>2.2){ e.atk2=0; e.spiral+=.7;
+          for(let i=0;i<10;i++){ const ba=i/10*Math.PI*2+e.spiral;
+            run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(ba)*210,vy:Math.sin(ba)*210,
+              dmg:Math.round(e.dmg*.35),life:3.2}); }
+          noise(.18,.2,1400,300); }
+      }
+      else if(e.bkind===3){
+        /* ARTILHEIRO ORBITAL: mantém distância, mísseis + artilharia telegrafada */
+        if(d<420){ e.x-=Math.cos(a)*e.spd*dt; e.y-=Math.sin(a)*e.spd*dt; }
+        else if(d>560){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+        else{ e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(1,2); }
+          e.x+=Math.cos(a+Math.PI/2)*e.spd*.7*e.strafe*dt;
+          e.y+=Math.sin(a+Math.PI/2)*e.spd*.7*e.strafe*dt; }
+        if(e.atkT>3.4){ e.atkT=0;
+          for(let i=0;i<2;i++) run.missiles.push({x:e.x,y:e.y,a:a+rnd(-.5,.5),
+            hp:30,max:30,dmg:Math.round(e.dmg*.9),life:7,dead:false});
+          tone(220,120,.25,"sawtooth",.2); noise(.3,.2,2000,300); }
+        if(e.atk2>2.2){ e.atk2=0;
+          run.hazards.push({x:p.x,y:p.y,t:0,delay:.85,r:85,dmg:Math.round(e.dmg*.8),done:false});
+          tone(700,900,.15,"sine",.15); }
+      }
+      else {
+        /* GUARDIÃO (original): investida telegrafada + rajada radial */
+        if(e.charging>0){
+          e.charging-=dt;
+          e.x+=e.cdx*540*dt; e.y+=e.cdy*540*dt;
+          if(d<e.size+26) { damagePlayer(e.dmg); e.charging=0; }
+        } else {
+          if(e.wind>0){ e.wind+=dt;
+            if(e.wind>.5){ e.wind=0; e.cdx=Math.cos(a); e.cdy=Math.sin(a); e.charging=.5;
+              noise(.2,.35,3000,400); } }
+          else{
+            if(d>e.size+40){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+            if(e.atkT>2.1){ e.atkT=0;
+              if(Math.random()<.5){
+                for(let i=0;i<12;i++){ const ba=i/12*Math.PI*2;
+                  run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(ba)*250,vy:Math.sin(ba)*250,
+                    dmg:Math.round(e.dmg*.45),life:2.8}); }
+                noise(.25,.3,1500,250);
+              } else e.wind=.001;
+            }
           }
         }
       }
@@ -750,7 +857,7 @@ function update(dt){
         b.hitset.add(m); m.hp-=b.dmg; SFX.hit();
         if(b.pierce>0) b.pierce--; else b.life=0;
         if(m.hp<=0){ m.dead=true;
-          SFX.boom(); run.shake=Math.max(run.shake,8);
+          SFX.boom(); run.shake=Math.max(run.shake,8); ring(m.x,m.y,120);
           burst(m.x,m.y,"#46E0D4",20,280); burst(m.x,m.y,"#FFC94D",12,200);
           addText(m.x,m.y-14,"INTERCEPTADO","#46E0D4");
           run.enemies.forEach(en=>{ if(!en.dead && Math.hypot(en.x-m.x,en.y-m.y)<120+en.size)
@@ -777,23 +884,36 @@ function update(dt){
     if(m.life<=0) m.dead=true;
   });
   run.missiles=run.missiles.filter(m=>!m.dead);
+  /* granadas em voo */
+  run.grens.forEach(g=>{
+    g.t+=dt; g.x+=g.vx*dt; g.y+=g.vy*dt;
+    if(g.t>=g.T){ g.done=true; boom(g.tx,g.ty); }
+  });
+  run.grens=run.grens.filter(g=>!g.done);
+  /* anéis visuais */
+  run.rings.forEach(rg=>rg.t+=dt);
+  run.rings=run.rings.filter(rg=>rg.t<.35);
   /* zonas de explosão (bombardeiro) */
   run.hazards.forEach(h=>{
     h.t+=dt;
     if(!h.done && h.t>=h.delay){ h.done=true;
-      SFX.boom(); run.shake=Math.max(run.shake,8);
+      SFX.boom(); run.shake=Math.max(run.shake,8); ring(h.x,h.y,h.r);
       burst(h.x,h.y,"#FF7A1C",22,300); burst(h.x,h.y,"#FFC94D",14,200);
       if(Math.hypot(p.x-h.x,p.y-h.y)<h.r) damagePlayer(h.dmg); }
   });
   run.hazards=run.hazards.filter(h=>h.t<h.delay+.3);
   run.pickups.forEach(pk=>{
     pk.t+=dt;
+    /* v0.6: espalha com impulso amortecido e EXPIRA em 8s */
+    if(pk.vx){ pk.x+=pk.vx*dt; pk.y+=pk.vy*dt;
+      const dmp=Math.exp(-5*dt); pk.vx*=dmp; pk.vy*=dmp; }
+    pk.x=Math.max(8,Math.min(W-8,pk.x)); pk.y=Math.max(8,Math.min(H-8,pk.y));
     const d=Math.hypot(p.x-pk.x,p.y-pk.y);
     if(d<110){ const a=Math.atan2(p.y-pk.y,p.x-pk.x); const s=320*Math.max(0,(110-d)/110+.4);
       pk.x+=Math.cos(a)*s*dt; pk.y+=Math.sin(a)*s*dt; }
     if(d<20) collect(pk);
   });
-  run.pickups=run.pickups.filter(pk=>!pk.got);
+  run.pickups=run.pickups.filter(pk=>!pk.got && pk.t<8);
   run.parts.forEach(q=>{ q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=.92; q.vy*=.92; q.life-=dt; });
   run.parts=run.parts.filter(q=>q.life>0);
   run.texts.forEach(t=>{ t.y-=34*dt; t.life-=dt; });
@@ -820,6 +940,8 @@ function render(){
   const p=run.p;
   run.pickups.forEach(pk=>{
     const c=pk.kind==="c1"?"#C8D64B":pk.kind==="c2"?"#4BB7D6":pk.kind==="c3"?"#C64BD6":"#FF7A1C";
+    /* piscando nos últimos 2s antes de expirar */
+    if(pk.t>6 && Math.floor(pk.t*6)%2===0) return;
     cx.save(); cx.translate(pk.x,pk.y); cx.rotate(pk.kind==="scrap"?0:Math.PI/4 + pk.t*2);
     cx.fillStyle=c; const s=pk.kind==="scrap"?4:5;
     if(pk.kind==="scrap"){ cx.beginPath(); cx.arc(0,0,s,0,7); cx.fill(); }
@@ -849,6 +971,14 @@ function render(){
     if(e.hp<e.max){ const bw=e.boss?70:16, bh=e.boss?6:4;
       cx.fillStyle="#0a0e11"; cx.fillRect(e.x-bw,e.y-e.size-12,bw*2,bh);
       cx.fillStyle=e.color; cx.fillRect(e.x-bw,e.y-e.size-12,bw*2*(e.hp/e.max),bh); }
+    /* escudo cinético (custódio) */
+    if(e.shield>0){
+      cx.strokeStyle=`rgba(70,224,212,${.3+.5*(e.shield/e.shMax)})`;
+      cx.lineWidth=3; cx.beginPath(); cx.arc(e.x,e.y,e.size+12,0,7); cx.stroke();
+      const bw=70;
+      cx.fillStyle="#0a0e11"; cx.fillRect(e.x-bw,e.y-e.size-20,bw*2,4);
+      cx.fillStyle="#46E0D4"; cx.fillRect(e.x-bw,e.y-e.size-20,bw*2*(e.shield/e.shMax),4);
+    }
   });
   run.bullets.forEach(b=>{ cx.fillStyle=b.crit?"#FFC94D":"#E8EEF1";
     cx.fillRect(b.x-2.5,b.y-2.5,5,5); });
@@ -871,6 +1001,18 @@ function render(){
     cx.fillStyle=`rgba(232,161,58,${.08+.14*k})`;
     cx.beginPath(); cx.arc(h.x,h.y,h.r*k,0,7); cx.fill();
   });
+  /* granadas em voo: projétil piscando + prévia tracejada da área */
+  run.grens.forEach(g=>{
+    cx.strokeStyle="rgba(255,201,77,.55)"; cx.setLineDash([6,6]); cx.lineWidth=2;
+    cx.beginPath(); cx.arc(g.tx,g.ty,130,0,7); cx.stroke(); cx.setLineDash([]);
+    cx.save(); cx.translate(g.x,g.y); cx.rotate(g.t*14);
+    cx.fillStyle=Math.floor(g.t*16)%2?"#FFC94D":"#FF7A1C"; cx.fillRect(-5,-5,10,10);
+    cx.restore();
+  });
+  /* anéis de explosão */
+  run.rings.forEach(rg=>{ const k=rg.t/.35;
+    cx.strokeStyle=`rgba(255,201,77,${.8*(1-k)})`; cx.lineWidth=4*(1-k)+1;
+    cx.beginPath(); cx.arc(rg.x,rg.y,rg.r*(.4+.6*k),0,7); cx.stroke(); });
   if(run.t<p.dashUntil){ cx.globalAlpha=.4; cx.fillStyle="#46E0D4";
     cx.fillRect(p.x-p.dashDx*30-10,p.y-p.dashDy*30-10,20,20); cx.globalAlpha=1; }
   cx.save(); cx.translate(p.x,p.y);
@@ -924,15 +1066,19 @@ function hud(){
     (S.seenC2?`<span class="coin c2"></span>${S.c2} &nbsp;`:"")+
     (S.seenC3?`<span class="coin c3"></span>${S.c3} &nbsp;`:"")+
     `<span class="coin cs"></span>${S.scrap}<br>`+
-    `<b>${WEAPONS[S.equipped].name}</b><br>`+
-    `ESQUIVA ${"\u25C6".repeat(p.dashCharges)}${"\u25C7".repeat(Math.max(0,st.dashMax-p.dashCharges))}`;
+    `<b>${WEAPONS[S.equipped].name}</b>`;
   let dm="";
   for(let d=Math.max(1,run.depth-2); d<=run.depth+2; d++)
     dm+=`<div class="tick ${d===run.depth?'cur':''}">\u2014 N\u00CDVEL ${String(d).padStart(2,"0")}</div>`;
   $("depth-meter").innerHTML=dm;
-  $("gren-hud").innerHTML = S.grenade
-    ? (run.t-p.grenT>=8 ? `GRANADA <b>PRONTA [Q]</b>` : `GRANADA ${Math.ceil(8-(run.t-p.grenT))}s`)
-    : "";
+  /* v0.6: recargas — êmbolo, esquiva (cargas + recarga), granada */
+  const meleF=Math.min((run.t-p.meleeT)/.8,1);
+  const dashF=p.dashCharges>=st.dashMax?1:Math.min((run.t-p.dashT)/st.dashCd,1);
+  let cds=`<div class="cd ${meleF>=1?'ready':''}"><span>\u00CAMBOLO</span><b>BD</b><div class="cbar"><i style="transform:scaleX(${meleF})"></i></div></div>`;
+  cds+=`<div class="cd ${p.dashCharges>0?'ready':''}"><span>ESQUIVA ${"\u25C6".repeat(p.dashCharges)}${"\u25C7".repeat(Math.max(0,st.dashMax-p.dashCharges))}</span><b>SP</b><div class="cbar"><i style="transform:scaleX(${dashF})"></i></div></div>`;
+  if(S.grenade){ const gf=Math.min((run.t-p.grenT)/8,1);
+    cds+=`<div class="cd ${gf>=1?'ready':''}"><span>GRANADA</span><b>Q</b><div class="cbar"><i style="transform:scaleX(${gf})"></i></div></div>`; }
+  $("cd-hud").innerHTML=cds;
 }
 
 function openMeta(){
