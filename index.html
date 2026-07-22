@@ -50,6 +50,21 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
 #abil-hud{top:72px;left:16px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:150px}
 .abil-chip{font-family:var(--font-m);font-size:8px;letter-spacing:.1em;border:1px solid;padding:2px 6px;
   background:rgba(11,15,18,.6)}
+.term-screen{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:#05070a;cursor:pointer}
+.term-screen::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(70,224,212,.04) 2px 3px)}
+.term-box{font-family:var(--font-m);color:var(--teal);font-size:14px;line-height:1.95;
+  width:min(600px,92%);white-space:pre-wrap;text-shadow:0 0 8px rgba(70,224,212,.35);position:relative}
+.term-box .tl{min-height:1.95em}
+.term-box .hdr{color:#E8EEF1;font-weight:700;letter-spacing:.12em}
+.term-box .crit{color:var(--warn);font-weight:700;letter-spacing:.2em}
+.term-box .rule{color:var(--teal-dim);letter-spacing:0}
+.term-box .online{color:#8CE04B;font-weight:700}
+.term-cursor::after{content:"\258B";animation:tblink 1.05s steps(1) infinite;color:var(--teal)}
+@keyframes tblink{50%{opacity:0}}
+.abil-chip.upg{border-color:var(--steel-dim);color:var(--steel)}
+.abil-chip.lvl{border-color:var(--warn);color:var(--warn);font-weight:700}
 #cd-hud{position:absolute;bottom:18px;right:20px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .cd{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.12em;color:var(--steel-dim)}
 .cd b{color:var(--white);font-weight:600;border:1px solid var(--line);padding:1px 5px;background:var(--panel2);font-size:9px}
@@ -64,7 +79,7 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
 @keyframes toastIn{8%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:rgba(8,11,14,.94);z-index:10}
-.screen.hidden{display:none}
+.hidden{display:none !important}
 #settings-screen{z-index:20}
 .panel{width:min(980px,94%);max-height:92%;overflow-y:auto;background:var(--panel);
   border:1px solid var(--line);padding:34px 40px;position:relative}
@@ -236,7 +251,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div class="panel">
         <button class="gear" id="btn-cfg-1" title="Configurações">&#9881;</button>
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.13</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.15</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -259,7 +274,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
     <div class="screen hidden" id="meta-screen">
       <div class="panel">
         <button class="gear" id="btn-cfg-2" title="Configurações">&#9881;</button>
-        <h1 style="font-size:28px">UNIDADE <span>RECUPERADA</span></h1>
+        <h1 style="font-size:28px">BAÍA DE <span>FABRICAÇÃO</span></h1>
         <div class="sub" id="meta-sub">RELATÓRIO DE DESCIDA</div>
         <div id="summary"></div>
         <button class="btn" id="btn-run" style="margin:12px 0 6px">Nova descida</button>
@@ -294,6 +309,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
         <div id="cards-box"></div>
       </div>
     </div>
+
+    <div class="term-screen hidden" id="boot-screen" style="z-index:100"><div class="term-box term-cursor" id="boot-box"></div></div>
+    <div class="term-screen hidden" id="death-screen" style="z-index:100"><div class="term-box term-cursor" id="death-box"></div></div>
 
     <div class="screen hidden" id="settings-screen">
       <div class="panel" style="width:min(560px,94%)">
@@ -369,6 +387,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    v0.13 (playtest 6c):
    - nó da Árvore 1 agora é ESTILHAÇO: abates disparam fragmentos
      radiais que ferem em área (6% da vida máx do atingido, mín 14)
+   v0.14 (playtest 7 — cards de melhoria):
+   - subir de nível na run (metade de cada fase) abre 4-5 cards de
+     melhoria; até 3 tiers cada; perdidas ao morrer; 20 melhorias
+   - telas de card reestilizadas: melhoria = sóbria/teal, boss =
+     rara (moldura, brilho, fundo animado)
+   v0.15 (identidade Sentinel):
+   - Programa Sentinel: jogador é a plataforma SNT-NN (nº da run)
+   - telas de terminal digitadas no boot e na morte + fala robótica
+     "Lançando Sentinela N" ao iniciar
+   - bala do jogador azul; balas de drone continuam brancas
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -960,10 +988,13 @@ function damagePlayer(dmg, src){
   const p=run.p, st=stats();
   if(p.iframes>0) return;
   p.hp-=dmg*st.dmgTaken; p.iframes=Math.max(p.iframes,.35); p.lastHurtT=run.t;
-  /* retaliação: reflete % do dano ao agressor (qualquer fonte) */
-  if(st.retal && src && !src.dead){
-    damageEnemy(src, dmg*st.retal, false, false);
-    run.arcs.push({x1:p.x,y1:p.y,x2:src.x,y2:src.y,t:0});
+  /* retaliação: reflete % do dano ao agressor (fonte direta, ou o mais próximo) */
+  if(st.retal){
+    let tgt = (src && !src.dead) ? src : null;
+    if(!tgt){ let bd=1e9; run.enemies.forEach(e=>{ if(e.dead)return;
+      const dd=Math.hypot(e.x-p.x,e.y-p.y); if(dd<bd){bd=dd;tgt=e;} }); }
+    if(tgt){ damageEnemy(tgt, dmg*st.retal, false, false);
+      run.arcs.push({x1:p.x,y1:p.y,x2:tgt.x,y2:tgt.y,t:0}); }
   }
   /* v0.8: protocolo de pânico — abaixo de 30%, 2s invulnerável (30s cd) */
   if(st.panic && p.hp>0 && p.hp<st.maxHp*.3 && run.t-(p.panicT||-99)>30){
@@ -1076,11 +1107,106 @@ function advancePhase(){
   if(run.depth>=5 && !S.tree3){ S.tree3=true; SFX.key(); toast("PROTOCOLO AUXILIAR DETECTADO \u2014 NOVA \u00C1RVORE"); }
   persist();
 }
+/* ---------- identidade Sentinel + telas de terminal (v0.15) ---------- */
+const fmtSNT = n => "SNT-"+String(n).padStart(2,"0");
+function escHtml(s){ return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+let typer=null;
+function typeLines(el, lines, cb){
+  el.innerHTML=""; const ctrl={done:false}; typer=ctrl; let li=0;
+  const blip=()=>{ try{ if(!muted && typeof tone==='function') tone(1400,1500,.012,"square",.02); }catch(e){} };
+  const render1=l=>{ const t=typeof l==='string'?l:l.t, c=typeof l==='string'?'':(l.cls||'');
+    return `<div class="tl${c?" "+c:""}">${t===''?'&nbsp;':escHtml(t)}</div>`; };
+  ctrl.skip=()=>{ if(ctrl.done) return; ctrl.done=true; el.innerHTML=lines.map(render1).join("");
+    if(cb) setTimeout(cb,500); };
+  function nextLine(){
+    if(ctrl.done) return;
+    if(li>=lines.length){ ctrl.done=true; if(cb) setTimeout(cb,750); return; }
+    const line=lines[li++], t=typeof line==='string'?line:line.t, c=typeof line==='string'?'':(line.cls||'');
+    const div=document.createElement("div"); div.className="tl"+(c?" "+c:""); el.appendChild(div);
+    if(t===''){ div.innerHTML="&nbsp;"; setTimeout(nextLine,110); return; }
+    blip();
+    let ci=0;
+    (function tc(){ if(ctrl.done) return;
+      div.textContent=t.slice(0,++ci);
+      if(ci<t.length) setTimeout(tc, 12+Math.random()*18);
+      else setTimeout(nextLine, 132);
+    })();
+  }
+  nextLine(); return ctrl;
+}
+function speakLaunch(n, delay=0){
+  setTimeout(() => {
+    try{
+      if(!('speechSynthesis' in window)) return;
+      const u=new SpeechSynthesisUtterance("Sentinel Protocol activated. Deploying Sentinel " + n);
+      u.lang="en-US"; u.rate=0.9; u.pitch=2; u.volume=(muted?0:1);
+      const vs=speechSynthesis.getVoices();
+      const pv=vs.find(v=>/en.?US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
+      if(pv) u.voice=pv;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){}
+  }, delay);
+}
+if('speechSynthesis' in window){ try{ speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }catch(e){} }
+function showBoot(cb, fast=false){
+  try{ if(typeof AC!=="undefined" && AC && AC.state==="suspended") AC.resume(); }catch(e){}
+  const n=S.runs+1;
+  speakLaunch(n, fast ? 0 : 1000);
+  
+  let lines;
+  if(fast) {
+    lines = [
+      {t:"════════════════════════════════════",cls:"rule"},
+      {t:"        SENTINEL PROTOCOL",cls:"hdr"},
+      "",
+      "Deploying unit "+fmtSNT(n)+"...",
+      {t:">>> ONLINE",cls:"online"},
+      "",
+      {t:"════════════════════════════════════",cls:"rule"},
+    ];
+  } else {
+    lines = [
+      {t:"════════════════════════════════════",cls:"rule"},
+      {t:"        SENTINEL PROTOCOL",cls:"hdr"},
+      "",
+      "System Status:",
+      {t:"CRITICAL",cls:"crit"},
+      "Automatic response authorized.",
+      "Deploying unit "+fmtSNT(n)+"...",
+      {t:">>> ONLINE",cls:"online"},
+      "",
+      "Mission Parameters:",
+      "• Contain infestation.",
+      "• Neutralize hostile forces.",
+      "• Protect the Core.",
+      "",
+      {t:"Good luck, Sentinel.",cls:"hdr"},
+      {t:"════════════════════════════════════",cls:"rule"},
+    ];
+  }
+
+  const sc=$("boot-screen"); if(!sc){ cb&&cb(); return; }
+  sc.classList.remove("hidden");
+  try{ typeLines($("boot-box"), lines, ()=>{ sc.classList.add("hidden"); cb&&cb(); }); }
+  catch(e){ sc.classList.add("hidden"); cb&&cb(); }
+}
+function showDeath(cb){
+  const n=S.runs;
+  const lines=[
+    {t:fmtSNT(n),cls:"hdr"},
+    {t:"CONEXÃO PERDIDA",cls:"crit"},
+    "Recuperando dados...",
+    "Inicializando "+fmtSNT(n+1)+"...",
+  ];
+  const sc=$("death-screen"); sc.classList.remove("hidden");
+  typeLines($("death-box"), lines, ()=>{ sc.classList.add("hidden"); cb&&cb(); });
+}
 function endRun(){
   if(!run.on) return;
   run.on=false; SFX.playerDie();
   run.pickups.forEach(pk=>collect(pk,true));
-  setTimeout(()=>{ openMeta(); },900);
+  setTimeout(()=> showDeath(()=> openMeta()), 650);
 }
 function collect(pk,silent){
   if(pk.got) return; pk.got=true;
@@ -1155,7 +1281,7 @@ function update(dt){
         const da2=Math.atan2(best.y-dr.y,best.x-dr.x);
         run.bullets.push({x:dr.x,y:dr.y,ox:dr.x,oy:dr.y,falloff:false,
           vx:Math.cos(da2)*700,vy:Math.sin(da2)*700,
-          dmg:(dr.temp?st.droneDmg*.65:st.droneDmg)*depthDmgMul(),crit:false,pierce:0,life:.8,hitset:new Set()});
+          dmg:(dr.temp?st.droneDmg*.65:st.droneDmg)*depthDmgMul(),crit:false,pierce:0,life:.8,hitset:new Set(),drone:true});
         tone(920,600,.05,"square",.06);
       } else dr.fireT=.15;
     }
@@ -1232,7 +1358,7 @@ function update(dt){
         if(e.charging>0){
           e.charging-=dt;
           e.x+=e.cdx*540*dt; e.y+=e.cdy*540*dt;
-          if(d<e.size+26) { damagePlayer(e.dmg); e.charging=0; }
+          if(d<e.size+26) { damagePlayer(e.dmg,e); e.charging=0; }
         } else {
           if(e.wind>0){ e.wind+=dt;
             if(e.wind>.5){ e.wind=0; e.cdx=Math.cos(a); e.cdy=Math.sin(a); e.charging=.5;
@@ -1290,7 +1416,7 @@ function update(dt){
       /* v0.4: melee ainda mais frequente (windup .30, recuperação .40) */
       if(e.wind>0){ e.wind+=dt;
         if(e.wind>.3){ e.wind=0; e.atkT=run.t;
-          if(dist(e,p)<e.size+52) damagePlayer(e.dmg); } }
+          if(dist(e,p)<e.size+52) damagePlayer(e.dmg,e); } }
       else{
         if(d>e.size+34){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
         else if(run.t-e.atkT>.4) e.wind=.001;
@@ -1530,10 +1656,15 @@ function render(){
   });
   /* balas — cor conforme habilidade, com glow */
   run.bullets.forEach(b=>{
-    let bc = b.crit?"#FFC94D":"#E8EEF1";
-    if(b.fire) bc="#FF7A1C"; else if(b.acid) bc="#8CE04B";
-    else if(b.shock) bc="#4BC8E0"; else if(b.homing) bc="#C64BD6";
-    else if(b.bounce) bc="#CFE0FF";
+    let bc = b.crit?"#FFC94D":(b.drone?"#E8EEF1":"#4BB4E8");
+    if(!b.drone){
+      if(b.fire) bc="#FF7A1C"; else if(b.acid) bc="#8CE04B";
+      else if(b.shock) bc="#4BC8E0"; else if(b.homing) bc="#C64BD6";
+      else if(b.bounce) bc="#CFE0FF";
+    }
+    if(b.heavy){ bc="#FFB020";
+      cx.save(); cx.shadowColor=bc; cx.shadowBlur=16; cx.fillStyle=bc;
+      cx.fillRect(b.x-5,b.y-5,10,10); cx.restore(); return; }
     cx.save(); cx.shadowColor=bc; cx.shadowBlur=8; cx.fillStyle=bc;
     cx.fillRect(b.x-2.5,b.y-2.5,5,5); cx.restore();
   });
@@ -1660,16 +1791,18 @@ function hud(){
     const gf=gc>=gmax?1:Math.min((run.t-p.grenT)/grenCd(),1);
     cds+=`<div class="cd ${gc>0?'ready':''}"><span>GRANADA ${"\u25C6".repeat(gc)}${"\u25C7".repeat(Math.max(0,gmax-gc))}</span><b>Q</b><div class="cbar"><i style="transform:scaleX(${gf})"></i></div></div>`; }
   $("cd-hud").innerHTML=cds;
-  /* habilidades ativas nesta run */
+  /* habilidades e melhorias ativas nesta run */
   const act=Object.keys(run.abils||{});
-  $("abil-hud").innerHTML = act.length
-    ? act.map(id=>`<span class="abil-chip" style="border-color:${ABIL[id].color};color:${ABIL[id].color}">${ABIL[id].n}</span>`).join("")
-    : "";
+  const ups=Object.keys(run.ups||{}).filter(id=>run.ups[id]>0);
+  let chips = act.map(id=>`<span class="abil-chip" style="border-color:${ABIL[id].color};color:${ABIL[id].color}">${ABIL[id].n}</span>`).join("");
+  chips += ups.map(id=>`<span class="abil-chip upg" title="${UPG[id].n}">${UPG[id].n.split(" ")[0]} \u00B7${run.ups[id]}</span>`).join("");
+  if(run.plevel>0) chips = `<span class="abil-chip lvl">N\u00CDVEL ${run.plevel}</span>` + chips;
+  $("abil-hud").innerHTML = chips;
 }
 
 function openMeta(){
   $("meta-screen").classList.remove("hidden");
-  $("meta-sub").textContent = `RELAT\u00D3RIO DA DESCIDA ${String(S.runs).padStart(3,"0")}`;
+  $("meta-sub").textContent = `SENTINELA ${fmtSNT(S.runs)} \u00B7 RELAT\u00D3RIO`;
   $("summary").innerHTML =
     `<div>PROFUNDIDADE<b>${run.depth}</b></div>`+
     `<div>RECORDE<b>${S.bestDepth}</b></div>`+
@@ -1925,8 +2058,12 @@ $("btn-wipe").onclick=()=>{ if(confirm("Apagar TODO o progresso salvo? Esta a\u0
   $("meta-screen").classList.add("hidden");
   $("pause-screen").classList.add("hidden"); paused=false; run.on=false;
   $("start-screen").classList.remove("hidden"); } };
-$("btn-start").onclick=()=>{ audio(); $("start-screen").classList.add("hidden"); newRun(); };
-$("btn-run").onclick=()=>{ audio(); $("meta-screen").classList.add("hidden"); newRun(); };
+$("btn-start").onclick=()=>{ audio(); $("start-screen").classList.add("hidden");
+  showBoot(()=>{ newRun(); }, false); };
+$("btn-run").onclick=()=>{ audio(); $("meta-screen").classList.add("hidden"); 
+  showBoot(()=>{ newRun(); }, true); };
+$("boot-screen").onclick=()=>{ if(typer&&!typer.done) typer.skip(); };
+$("death-screen").onclick=()=>{ if(typer&&!typer.done) typer.skip(); };
 $("btn-resume").onclick=()=>togglePause();
 $("btn-abort").onclick=()=>{ paused=false; $("pause-screen").classList.add("hidden"); endRun(); };
 
