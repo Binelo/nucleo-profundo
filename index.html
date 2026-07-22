@@ -428,13 +428,13 @@ const WEAPONS = {
   pistol:{ name:"PISTOLA DE ARCO", desc:"Coringa equilibrada. Sem picos, sem fraquezas.",
     dmg:9, interval:.22, heat:6, speed:640, spread:.035, pellets:1, pierce:0, life:1.4, cost:0 },
   shotgun:{ name:"FRAGMENTADORA", desc:"Cone largo com queda de dano: devastadora de perto, fraca ao longe.",
-    dmg:6, interval:.95, heat:24, speed:560, spread:.42, pellets:7, pierce:0, life:1.05, cost:120, falloff:true },
+    dmg:6, interval:.95, heat:24, speed:560, spread:.42, pellets:7, pierce:0, life:1.05, cost:220, falloff:true },
   smg:{ name:"AGULHADOR", desc:"Dano contínuo altíssimo — esquenta muito rápido. Hard mode de calor.",
-    dmg:5.5, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:200 },
+    dmg:4, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:290 },
   sniper:{ name:"LANÇA FERROVIÁRIA", desc:"Atravessa tudo que estiver alinhado. Sofre contra enxames.",
-    dmg:45, interval:.92, heat:22, speed:1150, spread:.006, pellets:1, pierce:99, life:1.6, cost:320 },
+    dmg:45, interval:.92, heat:22, speed:1150, spread:.006, pellets:1, pierce:99, life:1.6, cost:160 },
 };
-const GRENADE_COST = 260;
+const GRENADE_COST = 220;
 /* v0.10: upgrades específicos por arma (comprados com sucata bruta) */
 const WUPG = {
   pistol:[
@@ -461,7 +461,7 @@ function weaponMods(id){
 const TREE1 = { name:"PROTOCOLO OFENSIVO", coin:"c1",
   desc:"Recuperado de sucata das sentinelas comuns.",
   nodes:[
-    {id:"dmg",   n:"Sobrecarga de arco",  d:"+15% de dano por nível (composto)", max:5, coin:"c1", base:15,  mult:1.65},
+    {id:"dmg",   n:"Sobrecarga de arco",  d:"+15% de dano por nível", max:5, coin:"c1", base:15,  mult:1.65},
     {id:"rate",  n:"Ciclagem rápida",     d:"+6% de cadência por nível",         max:4, coin:"c1", base:20,  mult:1.7},
     {id:"critc", n:"Fissura",             d:"+4% de chance de crítico",          max:4, coin:"c1", base:25,  mult:1.7},
     {id:"critd", n:"Ruptura",             d:"+25% de dano crítico",              max:3, coin:"c1", base:30,  mult:1.8},
@@ -506,9 +506,9 @@ const TREES = [TREE1, TREE2, TREE3];
    'group' evita oferecer duas do mesmo tipo de bala ao mesmo tempo. */
 const ABILITIES = [
   {id:"fire",   n:"TIRO INCENDI\u00C1RIO", group:"ammo",
-   d:"Balas incendeiam: 7% da vida m\u00E1xima do alvo por segundo, 3s (renova).", color:"#FF7A1C"},
+   d:"Balas incendeiam: 7% da vida m\u00E1xima do alvo por segundo, 3s.", color:"#FF7A1C"},
   {id:"acid",   n:"TIRO CORROSIVO", group:"ammo",
-   d:"Cria uma po\u00E7a \u00E1cida no impacto (no m\u00E1x. uma por segundo); 7% da vida m\u00E1x/s.", color:"#8CE04B"},
+   d:"Cria uma po\u00E7a \u00E1cida no impacto que dá 7% da vida m\u00E1x. do inimigo em dano /s.", color:"#8CE04B"},
   {id:"shock",  n:"TIRO EL\u00C9TRICO", group:"ammo",
    d:"Ao acertar, um arco atinge o inimigo mais pr\u00F3ximo por 70% do dano do tiro.", color:"#4BC8E0"},
   {id:"homing", n:"TIRO GUIADO", group:"ammo",
@@ -723,10 +723,10 @@ function pickEnemyType(d){
 const ETYPES = {
   runner:{ hp:30, spd:158, dmg:28, size:16, color:"#E8434A", coin:"c1", cAmt:[2,3], tier:0 },
   shooter:{hp:26, spd:110, dmg:22, size:15, color:"#D66A4B", coin:"c1", cAmt:[2,3], tier:0, ranged:true },
-  bomber:{ hp:22, spd:152, dmg:32, size:14, color:"#E8A13A", coin:"c1", cAmt:[2,3], tier:0, bomber:true },
+  bomber:{ hp:22, spd:155, dmg:40, size:14, color:"#E8A13A", coin:"c1", cAmt:[2,3], tier:0, bomber:true },
   brute:{ hp:95,  spd:128, dmg:44, size:22, color:"#B33A7E", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3] },
   gunner:{ hp:75, spd:95,  dmg:34, size:20, color:"#9C4BD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3], ranged:true },
-  launcher:{ hp:70, spd:80, dmg:44, size:19, color:"#4B9CD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,2], launcher:true },
+  launcher:{ hp:70, spd:80, dmg:48, size:19, color:"#4B9CD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,2], launcher:true },
   elite:{ hp:260, spd:108, dmg:62, size:28, color:"#C64BD6", coin:"c3", cAmt:[1,2], tier:2, bonus:"c2", bAmt:[1,2] },
 };
 function spawnEnemy(){
@@ -1158,7 +1158,7 @@ function showBoot(cb, fast=false){
   if(fast) {
     lines = [
       {t:"════════════════════════════════════",cls:"rule"},
-      {t:"        SENTINEL PROTOCOL",cls:"hdr"},
+      {t:"      SENTINEL PROTOCOL",cls:"hdr"},
       "",
       "Deploying unit "+fmtSNT(n)+"...",
       {t:">>> ONLINE",cls:"online"},
@@ -1168,7 +1168,7 @@ function showBoot(cb, fast=false){
   } else {
     lines = [
       {t:"════════════════════════════════════",cls:"rule"},
-      {t:"        SENTINEL PROTOCOL",cls:"hdr"},
+      {t:"      SENTINEL PROTOCOL",cls:"hdr"},
       "",
       "System Status:",
       {t:"CRITICAL",cls:"crit"},
