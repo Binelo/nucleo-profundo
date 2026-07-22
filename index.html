@@ -107,16 +107,60 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 .wpn-wrap{background:var(--panel2);border:1px solid var(--line);padding:12px 14px;margin-bottom:8px}
 .wpn-wrap.equipped{border-left:3px solid var(--teal)}
 .wpn-wrap:hover{border-color:#31434f}
-#cards-box{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
-.card{width:270px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cc);
-  padding:22px 20px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s;position:relative}
-.card:hover{transform:translateY(-6px);border-color:var(--cc)}
-.card-tag{font-family:var(--font-m);font-size:9px;letter-spacing:.3em;color:var(--cc);margin-bottom:10px}
-.card-name{font-size:17px;font-weight:700;letter-spacing:.08em;color:var(--white);margin-bottom:12px;min-height:44px}
-.card-desc{font-family:var(--font-m);font-size:11px;line-height:1.6;color:var(--steel);min-height:78px}
-.card-take{margin-top:14px;font-family:var(--font-m);font-size:11px;letter-spacing:.2em;color:var(--cc);
-  border:1px solid var(--cc);padding:8px;text-align:center}
-.card:hover .card-take{background:var(--cc);color:#0b0f12}
+#cards-box{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;position:relative;z-index:2}
+.card{width:250px;background:var(--panel);border:1px solid var(--line);
+  padding:22px 20px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s,box-shadow .2s;position:relative;overflow:hidden}
+.card-tag{font-family:var(--font-m);font-size:9px;letter-spacing:.28em;margin-bottom:10px}
+.card-name{font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--white);margin-bottom:12px;min-height:40px;position:relative}
+.card-desc{font-family:var(--font-m);font-size:11px;line-height:1.6;color:var(--steel);min-height:70px;position:relative}
+.card-take{margin-top:14px;font-family:var(--font-m);font-size:11px;letter-spacing:.2em;padding:8px;text-align:center;position:relative}
+
+/* ---- cards de MELHORIA de nível: teal fixo, sóbrio ---- */
+.upg-card{border-top:3px solid var(--teal-dim)}
+.upg-card .card-tag{color:var(--teal)}
+.upg-card .card-take{color:var(--teal);border:1px solid var(--teal-dim)}
+.upg-card:hover{transform:translateY(-6px);border-color:var(--teal)}
+.upg-card:hover .card-take{background:var(--teal);color:#0b0f12}
+.card-tierdots{font-size:11px;letter-spacing:.2em;color:var(--teal);margin-top:6px}
+.upg-card.t3{border-top-color:var(--warn)}
+.upg-card.t3 .card-tag{color:var(--warn)}
+.upg-card.t3 .card-tierdots{color:var(--warn)}
+.upg-card.t3 .card-take{color:var(--warn);border-color:var(--warn)}
+.upg-card.t3:hover{border-color:var(--warn)}
+.upg-card.t3:hover .card-take{background:var(--warn)}
+
+/* ---- cards de BOSS: raros, com molduras, brilho e realce ---- */
+.boss-card{width:270px;background:linear-gradient(160deg,#141b24,#0d1218);
+  border:1px solid var(--cc);border-top:3px solid var(--cc);
+  box-shadow:0 0 22px -6px var(--cc), inset 0 0 30px -18px var(--cc)}
+.boss-card .card-tag{color:var(--cc)}
+.boss-card .card-name{text-shadow:0 0 14px color-mix(in srgb,var(--cc) 55%,transparent)}
+.boss-card .card-take{color:var(--cc);border:1px solid var(--cc)}
+.boss-card:hover{transform:translateY(-9px) scale(1.02);box-shadow:0 0 34px -4px var(--cc), inset 0 0 40px -14px var(--cc)}
+.boss-card:hover .card-take{background:var(--cc);color:#0b0f12}
+.card-corner{position:absolute;width:14px;height:14px;border:2px solid var(--cc);opacity:.9}
+.card-corner.tl{top:6px;left:6px;border-right:0;border-bottom:0}
+.card-corner.tr{top:6px;right:6px;border-left:0;border-bottom:0}
+.card-corner.bl{bottom:6px;left:6px;border-right:0;border-top:0}
+.card-corner.br{bottom:6px;right:6px;border-left:0;border-top:0}
+.card-sheen{position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--cc) 22%,transparent),transparent);
+  transform:skewX(-18deg);animation:sheen 3.2s ease-in-out infinite}
+@keyframes sheen{0%,100%{left:-60%}55%{left:130%}}
+
+/* ---- fundo das telas de card ---- */
+#cards-screen.boss-reward{background:radial-gradient(ellipse at 50% 40%,rgba(60,20,20,.5),rgba(6,9,12,.96) 70%)}
+#cards-screen.level-reward{background:radial-gradient(ellipse at 50% 45%,rgba(18,40,44,.4),rgba(6,9,12,.95) 72%)}
+.cards-fx{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.015) 3px 4px)}
+.cards-rays{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#cards-screen.boss-reward .cards-rays{opacity:.6;
+  background:conic-gradient(from 0deg at 50% 42%,transparent 0deg,rgba(232,67,74,.12) 12deg,transparent 24deg,transparent 60deg,rgba(232,67,74,.10) 72deg,transparent 84deg);
+  animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cards-inner{position:relative;z-index:2}
+#cards-screen.boss-reward .cards-h1{text-shadow:0 0 24px rgba(232,67,74,.6)}
+.card-corner, .card-sheen{z-index:1}
 .expand-hint{font-family:var(--font-m);font-size:10px;letter-spacing:.15em;color:var(--hazard);
   text-align:center;border-top:1px dashed var(--hazard-dim);margin-top:10px;padding-top:7px}
 .caret{color:var(--hazard);font-size:12px;margin-left:6px;user-select:none}
@@ -192,7 +236,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div class="panel">
         <button class="gear" id="btn-cfg-1" title="Configurações">&#9881;</button>
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.11</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.13</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -242,9 +286,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
     </div>
 
     <div class="screen hidden" id="cards-screen">
-      <div style="text-align:center;width:min(1000px,96%)">
-        <h1 style="font-size:26px">GUARDIÃO <span>NEUTRALIZADO</span></h1>
-        <div class="sub" style="margin-bottom:24px">SELECIONE UMA ATUALIZAÇÃO DE PROTOCOLO</div>
+      <div class="cards-fx"></div>
+      <div class="cards-rays"></div>
+      <div class="cards-inner" style="text-align:center;width:min(1040px,96%)">
+        <h1 class="cards-h1" id="cards-title" style="font-size:26px">GUARDIÃO <span>NEUTRALIZADO</span></h1>
+        <div class="sub" id="cards-sub" style="margin-bottom:24px">SELECIONE UMA ATUALIZAÇÃO DE PROTOCOLO</div>
         <div id="cards-box"></div>
       </div>
     </div>
@@ -309,11 +355,20 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - Arsenal: armas compradas viram menus expansíveis com
      upgrades específicos por arma (comprados com sucata bruta)
    v0.11 (playtest 6 — habilidades de boss):
-   - ao matar um boss: 3 cards de habilidade aleatórios (escolhe 1)
-   - pool de 12, sem repetir na run; perdidas ao morrer; esgotam
-   - fogo/ácido: 10% do DPS por tick; elétrico: 70% do dano; etc.
-   - dropdown de arma mais óbvio; sintetizar treme + som
-   - texto da regen corrigido (1%); glow em inimigos/jogador/balas
+   - 12 cards; efeitos de bala; glow; dropdown; sintetizar
+   v0.12 (playtest 6b — balanceamento):
+   - dano +10% por profundidade da run (compensa vida do inimigo)
+   - fogo/ácido: 7% da vida máx/s; tesla: 15%; passo: 15% (capados em boss)
+   - ácido: poça imediata, no máx 1/s, raio maior
+   - 13ª habilidade: DRONE DE APOIO (ricochete mantido)
+   - escopeta nerfada (mais calor, menos cadência)
+   - munição perfurante removida (sniper já perfura)
+   - vida por upgrade reduzida; custos da árvore auxiliar subidos
+   - upgrades de granada (2ª granada, dano, recarga)
+   - ricochete agora funciona no sniper
+   v0.13 (playtest 6c):
+   - nó da Árvore 1 agora é ESTILHAÇO: abates disparam fragmentos
+     radiais que ferem em área (6% da vida máx do atingido, mín 14)
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -345,7 +400,7 @@ const WEAPONS = {
   pistol:{ name:"PISTOLA DE ARCO", desc:"Coringa equilibrada. Sem picos, sem fraquezas.",
     dmg:9, interval:.22, heat:6, speed:640, spread:.035, pellets:1, pierce:0, life:1.4, cost:0 },
   shotgun:{ name:"FRAGMENTADORA", desc:"Cone largo com queda de dano: devastadora de perto, fraca ao longe.",
-    dmg:6, interval:.75, heat:14, speed:560, spread:.42, pellets:7, pierce:0, life:1.05, cost:120, falloff:true },
+    dmg:6, interval:.95, heat:24, speed:560, spread:.42, pellets:7, pierce:0, life:1.05, cost:120, falloff:true },
   smg:{ name:"AGULHADOR", desc:"Dano contínuo altíssimo — esquenta muito rápido. Hard mode de calor.",
     dmg:5.5, interval:.082, heat:4.6, speed:700, spread:.12, pellets:1, pierce:0, life:1.1, cost:200 },
   sniper:{ name:"LANÇA FERROVIÁRIA", desc:"Atravessa tudo que estiver alinhado. Sofre contra enxames.",
@@ -386,7 +441,7 @@ const TREE1 = { name:"PROTOCOLO OFENSIVO", coin:"c1",
     {id:"spd",   n:"Servos calibrados",   d:"+6% de velocidade",                 max:3, coin:"c1", base:22,  mult:1.7},
     {id:"pick",  n:"Coletor magnético",   d:"+20% de recursos coletados",        max:3, coin:"c1", base:28,  mult:1.8},
     {id:"heat1", n:"Dissipador",          d:"-10% de calor por disparo",         max:3, coin:"c1", base:26,  mult:1.8},
-    {id:"pierce",n:"Munição perfurante",  d:"Projéteis atravessam +1 inimigo por nível", max:2, coin:"c1", base:120, mult:2.4},
+    {id:"shard", n:"Estilhaço",           d:"Inimigos abatidos explodem em fragmentos que ferem ao redor.", max:1, coin:"c1", base:220, mult:1},
     {id:"kcool", n:"Ciclo térmico",       d:"Cada abate resfria 4° por nível",   max:2, coin:"c1", base:60,  mult:2},
     {id:"gate1", n:"Núcleo instável",     d:"Um componente arrancado de uma sentinela pesada. Destrava o keystone.", max:1, coin:"c2", base:1, mult:1, gateway:true},
     {id:"dshot", n:"Projétil duplo",      d:"A arma dispara 2 projéteis. Muda tudo.", max:1, coin:"c1", base:400, mult:1, key:true, req:"gate1"},
@@ -410,12 +465,12 @@ const TREE2 = { name:"PROTOCOLO VITAL", coin:"c2",
 const TREE3 = { name:"PROTOCOLO AUXILIAR", coin:"c3",
   desc:"Engenharia recuperada dos guardiões profundos.",
   nodes:[
-    {id:"dr_dmg", n:"Munição do drone",   d:"+20% de dano do drone",             max:4, coin:"c3", base:2,  mult:1.7},
-    {id:"dr_rate",n:"Servomotor rápido",  d:"+10% de cadência do drone",         max:3, coin:"c3", base:2,  mult:1.8},
-    {id:"t3dmg",  n:"Núcleo ofensivo",    d:"+8% de dano (multiplica tudo)",     max:3, coin:"c3", base:3,  mult:1.8},
-    {id:"t3hp",   n:"Chassi reforçado",   d:"+40 de integridade",                max:3, coin:"c3", base:3,  mult:1.8},
-    {id:"t3pick", n:"Extrator",           d:"+15% de recursos coletados",        max:2, coin:"c3", base:3,  mult:1.8},
-    {id:"dbay",   n:"Baia de acoplagem",  d:"Libera a compra de um SEGUNDO drone no Arsenal.", max:1, coin:"c3", base:8, mult:1, gateway:true},
+    {id:"dr_dmg", n:"Munição do drone",   d:"+20% de dano do drone",             max:4, coin:"c3", base:5,  mult:1.9},
+    {id:"dr_rate",n:"Servomotor rápido",  d:"+10% de cadência do drone",         max:3, coin:"c3", base:6,  mult:2},
+    {id:"t3dmg",  n:"Núcleo ofensivo",    d:"+8% de dano (multiplica tudo)",     max:3, coin:"c3", base:7,  mult:2},
+    {id:"t3hp",   n:"Chassi reforçado",   d:"+30 de integridade",                max:3, coin:"c3", base:7,  mult:2},
+    {id:"t3pick", n:"Extrator",           d:"+15% de recursos coletados",        max:2, coin:"c3", base:6,  mult:2},
+    {id:"dbay",   n:"Baia de acoplagem",  d:"Libera a compra de um SEGUNDO drone no Arsenal.", max:1, coin:"c3", base:14, mult:1, gateway:true},
   ]};
 const TREES = [TREE1, TREE2, TREE3];
 /* ---------- habilidades de boss (v0.11) ----------
@@ -423,31 +478,62 @@ const TREES = [TREE1, TREE2, TREE3];
    'group' evita oferecer duas do mesmo tipo de bala ao mesmo tempo. */
 const ABILITIES = [
   {id:"fire",   n:"TIRO INCENDI\u00C1RIO", group:"ammo",
-   d:"Balas incendeiam: 10% do seu DPS por segundo durante 3s (renova, n\u00E3o acumula).", color:"#FF7A1C"},
+   d:"Balas incendeiam: 7% da vida m\u00E1xima do alvo por segundo, 3s (renova).", color:"#FF7A1C"},
   {id:"acid",   n:"TIRO CORROSIVO", group:"ammo",
-   d:"Balas deixam uma po\u00E7a \u00E1cida (surge ap\u00F3s 1s); inimigos nela sofrem 10% do seu DPS/s.", color:"#8CE04B"},
+   d:"Cria uma po\u00E7a \u00E1cida no impacto (no m\u00E1x. uma por segundo); 7% da vida m\u00E1x/s.", color:"#8CE04B"},
   {id:"shock",  n:"TIRO EL\u00C9TRICO", group:"ammo",
    d:"Ao acertar, um arco atinge o inimigo mais pr\u00F3ximo por 70% do dano do tiro.", color:"#4BC8E0"},
   {id:"homing", n:"TIRO GUIADO", group:"ammo",
    d:"Suas balas curvam em dire\u00E7\u00E3o \u00E0 mira.", color:"#C64BD6"},
   {id:"tesla",  n:"ARMADURA TESLA", group:"body",
-   d:"Inimigos encostados em voc\u00EA sofrem dano cont\u00EDnuo.", color:"#4BC8E0"},
+   d:"Inimigos encostados em voc\u00EA sofrem 15% da vida m\u00E1xima por segundo.", color:"#4BC8E0"},
   {id:"reach",  n:"\u00CAMBOLO ESTENDIDO", group:"melee",
    d:"O alcance efetivo do golpe corpo a corpo aumenta 60%.", color:"#46E0D4"},
   {id:"surge",  n:"SOBRECARGA", group:"melee",
    d:"Acertar o \u00EAmbolo d\u00E1 +100% de cad\u00EAncia por 5s (recarga 15s).", color:"#FFC94D"},
   {id:"bounce", n:"RICOCHETE", group:"ammo",
-   d:"Balas quicam para o inimigo mais pr\u00F3ximo ao atingir (at\u00E9 2 vezes).", color:"#E8EEF1"},
+   d:"Balas quicam para o inimigo mais pr\u00F3ximo ao atingir (at\u00E9 2 vezes).", color:"#CFE0FF"},
   {id:"venge",  n:"N\u00DACLEO DE VINGAN\u00C7A", group:"body",
    d:"Ao tomar dano, libera uma onda de choque que empurra e fere ao redor (cd 3s).", color:"#E8434A"},
   {id:"phase",  n:"PASSO DE FASE", group:"dodge",
-   d:"A esquiva deixa um rastro que fere quem o tocar.", color:"#46E0D4"},
+   d:"A esquiva deixa um rastro que fere quem o tocar (15% da vida m\u00E1x).", color:"#46E0D4"},
   {id:"frenzy", n:"FRENESI", group:"risk",
    d:"Abaixo de 50% de vida, ganha at\u00E9 +40% de dano conforme a vida cai.", color:"#E8434A"},
   {id:"harvest",n:"COLHEITA", group:"econ",
    d:"Abates podem soltar orbes de cura; +25% de recursos coletados.", color:"#8CE04B"},
+  {id:"escort", n:"DRONE DE APOIO", group:"drone",
+   d:"Um drone tempor\u00E1rio orbita voc\u00EA atirando no inimigo mais pr\u00F3ximo.", color:"#46E0D4"},
 ];
 const ABIL = Object.fromEntries(ABILITIES.map(a=>[a.id,a]));
+/* ---------- melhorias de nível (v0.14) ----------
+   escolhidas ao subir de nível; até 3 tiers cada; perdidas ao morrer.
+   'get' recebe o tier atual (1..3) e devolve o texto; efeitos lidos em stats()/lógica. */
+const UPGRADES = [
+  {id:"u_spd",   n:"SERVOS LEVES",        cat:"MOBILIDADE", d:"+5% de velocidade de movimento (3º nível: +12%)."},
+  {id:"u_dash",  n:"IMPULSO REFOR\u00C7ADO", cat:"MOBILIDADE", d:"Esquiva percorre +12% de dist\u00E2ncia (3º: dano de arranque ao atravessar)."},
+  {id:"u_reflex",n:"REFLEXOS",            cat:"MOBILIDADE", d:"+15% na recarga da esquiva (3º: atravessar inimigo na esquiva remove 20% do calor)."},
+  {id:"u_phase", n:"FASE EST\u00C1VEL",      cat:"MOBILIDADE", d:"+0,1s de invulnerabilidade na esquiva (3º: +0,25s e clar\u00E3o que empurra)."},
+  {id:"u_cool",  n:"DISSIPADOR ATIVO",    cat:"CALOR",      d:"Resfriamento passivo mais r\u00E1pido (+20/+20/+40%)."},
+  {id:"u_cap",   n:"C\u00C2MARA AMPLA",      cat:"CALOR",      d:"Teto de calor +12% (3º: +30%)."},
+  {id:"u_heavy", n:"SOBRECARGA DE ABATE", cat:"CALOR",      d:"Abates podem tornar o pr\u00F3ximo tiro pesado: 10/18% (3º: 30% e perfura)."},
+  {id:"u_tol",   n:"TOLER\u00C2NCIA T\u00C9RMICA", cat:"CALOR",  d:"Penalidade de superaquecimento 25% mais fraca (3º: 60%)."},
+  {id:"u_rate",  n:"GATILHO R\u00C1PIDO",    cat:"DISPARO",    d:"+6% de cad\u00EAncia (3º: +15%)."},
+  {id:"u_bspd",  n:"MUNI\u00C7\u00C3O ACELERADA", cat:"DISPARO", d:"+15% de velocidade dos proj\u00E9teis (3º: +40% e mais alcance)."},
+  {id:"u_free",  n:"REC\u00C2MARA DUPLA",    cat:"DISPARO",    d:"8% de chance de um disparo n\u00E3o gastar calor (3º: 20%)."},
+  {id:"u_spread",n:"ESTABILIDADE DE CANO",cat:"DISPARO",    d:"-20% de dispers\u00E3o (3º: -50%)."},
+  {id:"u_reach", n:"BRA\u00C7O ESTENDIDO",   cat:"\u00CAMBOLO",    d:"+20% de alcance do \u00EAmbolo (3º: +50%)."},
+  {id:"u_mcd",   n:"SERVO DO \u00CAMBOLO",   cat:"\u00CAMBOLO",    d:"-15% de recarga do golpe (3º: -35%)."},
+  {id:"u_mdmg",  n:"IMPACTO PESADO",      cat:"\u00CAMBOLO",    d:"+25% de dano do \u00EAmbolo (3º: +60% e knockback maior)."},
+  {id:"u_mcool", n:"REFRIGERA\u00C7\u00C3O POR IMPACTO", cat:"\u00CAMBOLO", d:"Golpe resfria +40% a mais (3º: zera metade do calor atual)."},
+  {id:"u_pick",  n:"COLETOR AMPLIADO",    cat:"UTILIDADE",  d:"+30% no raio de coleta (3º: +80%)."},
+  {id:"u_recy",  n:"RECICLAGEM",          cat:"UTILIDADE",  d:"Inimigos dropam +10% de recursos (3º: +25%)."},
+  {id:"u_regen", n:"NANORREPARO",         cat:"UTILIDADE",  d:"Regenera 0,3% da vida m\u00E1x/s mesmo em combate (3º: 0,8%)."},
+  {id:"u_retal", n:"RETALIA\u00C7\u00C3O",      cat:"UTILIDADE",  d:"Reflete 25/50/100% do dano recebido ao agressor."},
+];
+const UPG = Object.fromEntries(UPGRADES.map(u=>[u.id,u]));
+const ulv = id => (run.ups && run.ups[id]) || 0;
+/* helpers de efeito por tier (t = nível 1..3) */
+const tier3 = (id,a,b,c)=>{ const t=ulv(id); return t>=3?c : t>=2?b : t>=1?a : 0; };
 const nodeCost = n => Math.round(n.base * Math.pow(n.mult, S.nodes[n.id]||0));
 const lv = id => S.nodes[id]||0;
 
@@ -455,21 +541,38 @@ function stats(){
   return {
     /* v0.9: composto — cada nível multiplica o dano ATUAL */
     dmgMul: Math.pow(1.15, lv("dmg")) * (1 + .08*lv("t3dmg")),
-    rateMul: 1 + .06*lv("rate"),
+    rateMul: (1 + .06*lv("rate")) * (1 + tier3("u_rate",.06,.12,.27)),
     critC: .05 + .04*lv("critc"),
     critD: 1.5 + .25*lv("critd"),
-    maxHp: 100 + 15*lv("hp1") + 25*lv("hp2") + 40*lv("t3hp"),
-    spd: 240 * (1 + .06*lv("spd")),
-    pickMul: (1 + .20*lv("pick")) * (1 + .15*lv("t3pick")),
+    maxHp: 100 + 10*lv("hp1") + 18*lv("hp2") + 30*lv("t3hp"),
+    spd: 240 * (1 + .06*lv("spd")) * (1 + tier3("u_spd",.05,.10,.22)),
+    pickMul: (1 + .20*lv("pick")) * (1 + .15*lv("t3pick")) * (1 + tier3("u_recy",.10,.20,.25)),
     heatMul: 1 - .10*lv("heat1"),
     regenPct: .01*lv("regen"),
+    combatRegenPct: tier3("u_regen",.003,.006,.008),
     dmgTaken: 1 - .06*lv("armor"),
-    meleeDmg: 26 * (1 + .30*lv("melee")),
-    meleeCool: 30 + 12*lv("cool"),
-    dashCd: 1.2 * (1 - .15*lv("dashc")),
+    retal: tier3("u_retal",.25,.50,1),
+    meleeDmg: 26 * (1 + .30*lv("melee")) * (1 + tier3("u_mdmg",.25,.50,.60)),
+    meleeCool: (30 + 12*lv("cool")) * (1 + tier3("u_mcool",.40,.80,1.2)),
+    meleeReach: 1 + tier3("u_reach",.20,.40,.50),
+    meleeCd: .8 * (1 - tier3("u_mcd",.15,.30,.35)),
+    meleeZero: ulv("u_mcool")>=3,
+    dashCd: 1.2 * (1 - .15*lv("dashc")) * (1 - tier3("u_reflex",.15,.15,.15)),
+    dashDist: 1 + tier3("u_dash",.12,.24,.30),
+    dashIfr: tier3("u_phase",.10,.20,.25),
+    dashCoolPurge: ulv("u_reflex")>=3,
+    dashBurst: ulv("u_phase")>=3,
+    dashHit: ulv("u_dash")>=3,
+    coolRate: 1 + tier3("u_cool",.20,.40,.80),
+    heatCap: 100 * (1 + tier3("u_cap",.12,.24,.30)),
+    overheatSoft: 1 - tier3("u_tol",.25,.45,.60),
+    heavyChance: tier3("u_heavy",.10,.18,.30),
+    heavyPierce: ulv("u_heavy")>=3,
+    freeShot: tier3("u_free",.08,.14,.20),
+    bulletSpd: 1 + tier3("u_bspd",.15,.30,.40),
+    spreadMul: 1 - tier3("u_spread",.20,.35,.50),
     dashMax: 1,
     dshot: lv("dshot") > 0,
-    pierceBonus: lv("pierce"),
     killCool: 4*lv("kcool"),
     killHeal: 2*lv("leech"),
     panic: lv("panic") > 0,
@@ -478,6 +581,8 @@ function stats(){
     droneInt: .5 / (1 + .1*lv("dr_rate")),
   };
 }
+/* multiplicador de dano por profundidade da run (v0.12): +10% por fase */
+function depthDmgMul(){ return 1 + .10*((run.depth||1)-1); }
 /* DPS estimado da arma equipada (base para efeitos de fogo/ácido) */
 function estDPS(){
   const st=stats(), w=WEAPONS[S.equipped], wm=weaponMods(S.equipped);
@@ -558,8 +663,9 @@ function newRun(){
         dashT:-9, dashCharges:st.dashMax, dashUntil:0, dashDx:1, dashDy:0,
         iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, panicT:-99, fx:1, fy:0 },
     bullets:[], ebullets:[], enemies:[], pickups:[], parts:[], texts:[],
-    missiles:[], hazards:[], grens:[], rings:[], pools:[], orbs:[], arcs:[], bossUp:false,
-    abils:{}, surgeT:-99, vengeT:-99,
+    missiles:[], hazards:[], grens:[], rings:[], pools:[], orbs:[], arcs:[], trail:[], frags:[], bossUp:false,
+    abils:{}, surgeT:-99, vengeT:-99, lastPoolT:-99,
+    ups:{}, plevel:0, leveledPhase:-1, heavyT:-99,
     drones: Array.from({length:st.droneCount},(_,i)=>({ang:i*Math.PI, fireT:0, x:null, y:null})),
     spawnPool:phaseQuota(1), spawnT:0, shake:0,
   });
@@ -648,59 +754,68 @@ function dropPickup(x,y,kind){ const a=Math.random()*Math.PI*2, s=rnd(50,180);
 /* anel visual de explosão */
 function ring(x,y,r){ run.rings.push({x,y,r,t:0}); }
 
-function heatFactor(h){
+function heatFactor(h,st){
+  const soft = st? st.overheatSoft : 1;
   if(h<=60) return 1;
   const t=(Math.min(h,100)-60)/40;
-  return 1-.55*t;
+  return 1-.55*t*soft;
 }
 function tryShoot(st,dt){
   const w=WEAPONS[S.equipped], p=run.p, wm=weaponMods(S.equipped);
-  const hf=heatFactor(p.heat);
+  const hf=heatFactor(p.heat,st);
   const surge = (hasAb("surge") && run.t-run.surgeT<5) ? 2 : 1;
   const interval = w.interval/(st.rateMul*wm.rate*hf*surge);
   if(run.t - p.lastShot < interval) return;
   p.lastShot=run.t; p.lastHeatT=run.t;
-  p.heat=Math.min(100, p.heat + w.heat*st.heatMul*wm.heat);
+  /* recâmara dupla: chance de não gastar calor */
+  if(Math.random()>=st.freeShot) p.heat=Math.min(st.heatCap, p.heat + w.heat*st.heatMul*wm.heat);
   const shots = st.dshot?2:1;
   const pel = w.pellets + wm.pellets;
-  const spr = w.spread * wm.spread;
+  const spr = w.spread * wm.spread * st.spreadMul;
   const frenzy = hasAb("frenzy") ? (1 + .4*Math.max(0,(.5 - p.hp/st.maxHp)/.5)) : 1;
+  /* sobrecarga de abate: consome o "próximo tiro pesado" armado por um abate */
+  let heavy=false;
+  if(p.heavyReady){ heavy=true; p.heavyReady=false; run.heavyT=run.t; }
+  const bspd=w.speed*st.bulletSpd;
   const baseAng=Math.atan2(mouse.y-p.y, mouse.x-p.x);
   for(let s=0;s<shots;s++){
     for(let i=0;i<pel;i++){
       const a=baseAng + rnd(-spr,spr) + (shots>1? (s?.05:-.05):0);
       const dmgF = hf<1 ? (1-.3*(1-hf)/.55) : 1;
-      let dmg=w.dmg*wm.dmg*st.dmgMul*dmgF*frenzy, crit=Math.random()<st.critC;
+      let dmg=w.dmg*wm.dmg*st.dmgMul*depthDmgMul()*dmgF*frenzy, crit=Math.random()<st.critC;
       if(crit) dmg*=st.critD;
+      if(heavy) dmg*=3;
       run.bullets.push({x:p.x,y:p.y,ox:p.x,oy:p.y,falloff:!!w.falloff,
-        vx:Math.cos(a)*w.speed,vy:Math.sin(a)*w.speed, spd:w.speed,
-        dmg, crit, pierce:w.pierce+st.pierceBonus, life:w.life, hitset:new Set(),
+        vx:Math.cos(a)*bspd,vy:Math.sin(a)*bspd, spd:bspd,
+        dmg, crit, heavy, pierce:heavy&&st.heavyPierce?99:w.pierce, life:w.life*(bspd>w.speed?1.15:1), hitset:new Set(),
         fire:hasAb("fire"), acid:hasAb("acid"), shock:hasAb("shock"),
         homing:hasAb("homing"), bounce:hasAb("bounce")?2:0 });
     }
   }
+  if(heavy){ tone(200,120,.18,"sawtooth",.2); run.shake=Math.min(run.shake+4,9); }
   SFX.shoot(S.equipped); run.shake=Math.min(run.shake+1.5,6);
 }
 function tryMelee(st){
   const p=run.p;
-  if(run.t-p.meleeT<.8) return;   /* v0.4: cd 0,5 → 0,8s */
+  if(run.t-p.meleeT<st.meleeCd) return;
   p.meleeT=run.t;
   SFX.melee();
-  const reach = hasAb("reach") ? 1.6 : 1;   /* êmbolo estendido */
+  const reach = (hasAb("reach") ? 1.6 : 1) * st.meleeReach;   /* habilidade × melhoria */
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
   let hitAny=false;
   run.enemies.forEach(e=>{
     const d=dist(p,e); if(d>105*reach+e.size) return;
     const ea=Math.atan2(e.y-p.y,e.x-p.x);
     let da=Math.abs(ea-ang); if(da>Math.PI)da=Math.PI*2-da;
-    if(da<1.3){ damageEnemy(e, st.meleeDmg, false, true);
-      if(!e.boss){ const kb=260; e.x+=Math.cos(ea)*kb*.12; e.y+=Math.sin(ea)*kb*.12; } hitAny=true; }
+    if(da<1.3){ damageEnemy(e, st.meleeDmg*depthDmgMul(), false, true);
+      if(!e.boss){ const kb=260*(st.meleeDmg>40?1.6:1); e.x+=Math.cos(ea)*kb*.12; e.y+=Math.sin(ea)*kb*.12; } hitAny=true; }
   });
   if(hitAny){
-    p.heat=Math.max(0,p.heat-st.meleeCool);
+    /* refrigeração por impacto tier 3: zera metade do calor atual */
+    if(st.meleeZero) p.heat=Math.max(0,p.heat*.5);
+    else p.heat=Math.max(0,p.heat-st.meleeCool);
     SFX.meleeHit();
-    addText(p.x, p.y-28, "-"+Math.round(st.meleeCool)+"\u00B0", "#46E0D4");
-    /* sobrecarga: acertar recarrega o buff de cadência */
+    addText(p.x, p.y-28, "-"+Math.round(st.meleeZero?p.heat:st.meleeCool)+"\u00B0", "#46E0D4");
     if(hasAb("surge") && run.t-run.surgeT>15){ run.surgeT=run.t;
       SFX.key(); addText(p.x,p.y-44,"SOBRECARGA","#FFC94D"); }
   }
@@ -711,24 +826,30 @@ function tryDodge(){
   const st=stats(), p=run.p;
   if(p.dashCharges<=0) return;
   if(run.t<p.dashUntil) return;
-  p.dashCharges--; p.dashT=run.t; p.iframes=.35; SFX.dodge();
+  p.dashCharges--; p.dashT=run.t; p.iframes=.35+st.dashIfr; SFX.dodge();
   let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
   if(!dx&&!dy){ dx=p.fx; dy=p.fy; }
   const m=Math.hypot(dx,dy)||1;
-  /* v0.2: impulso rápido em vez de teleporte — percorre o caminho
-     (coletando o que estiver nele) sem perder a referência visual. */
   p.dashDx=dx/m; p.dashDy=dy/m;
-  p.dashUntil=run.t+.16;
+  p.dashUntil=run.t+.16*st.dashDist;
+  /* fase estável tier 3: clarão que empurra ao iniciar a esquiva */
+  if(st.dashBurst){ ring(p.x,p.y,90); burst(p.x,p.y,"#46E0D4",14,240);
+    run.enemies.forEach(e=>{ if(e.dead||e.boss)return;
+      if(Math.hypot(e.x-p.x,e.y-p.y)<110+e.size){ const a=Math.atan2(e.y-p.y,e.x-p.x);
+        e.x+=Math.cos(a)*50; e.y+=Math.sin(a)*50; } }); }
 }
+function grenMax(){ return 1 + lv("g_extra"); }
+function grenCd(){ return 8 * (1 - .25*lv("g_cd")); }
+function grenDmg(){ return 120 * (1 + .35*lv("g_dmg")); }
 function tryGrenade(){
   if(!S.grenade) return;
   const p=run.p;
-  if(run.t-p.grenT<8){ SFX.deny(); return; }
-  p.grenT=run.t;
+  if(p.grenCharges==null) p.grenCharges=grenMax();
+  if(p.grenCharges<=0){ SFX.deny(); return; }
+  p.grenCharges--; p.grenT=run.t;
   const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
   const d=Math.min(dist(p,mouse),380);
   const tx=p.x+Math.cos(a)*d, ty=p.y+Math.sin(a)*d;
-  /* v0.6: granada visível em voo (~0,45s) com prévia da área no alvo */
   const T=.45;
   run.grens.push({x:p.x,y:p.y,tx,ty,vx:(tx-p.x)/T,vy:(ty-p.y)/T,t:0,T});
   tone(500,700,.12,"sine",.18);
@@ -736,13 +857,18 @@ function tryGrenade(){
 function boom(tx,ty){
   SFX.boom(); run.shake=12; ring(tx,ty,130);
   burst(tx,ty,"#FF7A1C",30,320); burst(tx,ty,"#FFC94D",20,220);
-  run.enemies.forEach(e=>{ if(Math.hypot(e.x-tx,e.y-ty)<130+e.size) damageEnemy(e,120,false,false); });
+  const gd=grenDmg();
+  run.enemies.forEach(e=>{ if(Math.hypot(e.x-tx,e.y-ty)<130+e.size) damageEnemy(e,gd,false,false); });
 }
-/* efeitos de habilidade no impacto de bala (v0.11) */
+/* dano %-vida-máx por segundo, capado em bosses para não trivializá-los */
+function pctDot(e,frac){ return (e.boss? Math.min(e.max*frac, 40) : e.max*frac); }
+/* efeitos de habilidade no impacto de bala (v0.12) */
 function applyBulletFx(b,e,dd){
-  const dps=estDPS();
-  if(b.fire){ e.burn=3; e.burnDps=dps*0.10; }            /* 10% do DPS/s, renova */
-  if(b.acid){ run.pools.push({x:b.x,y:b.y,t:-1,life:5,r:34,dps:dps*0.10}); } /* surge em 1s */
+  if(b.fire){ e.burn=3; e.burnFrac=0.07; }               /* 7% vida máx/s, renova */
+  if(b.acid){                                            /* poça imediata, no máx 1/s */
+    if(run.t-(run.lastPoolT||-99)>=1){ run.lastPoolT=run.t;
+      run.pools.push({x:e.x,y:e.y,t:0,life:5,r:48,frac:0.07}); }
+  }
   if(b.shock){                                            /* arco: 70% do dano do tiro */
     let best=null,bd=200;
     run.enemies.forEach(o=>{ if(o.dead||o===e)return;
@@ -773,7 +899,7 @@ function damageEnemy(e,dmg,crit,melee){
   if(!melee) SFX.hit();
   if(e.hp<=0) killEnemy(e);
 }
-function killEnemy(e){
+function killEnemy(e, fromShard){
   if(e.dead) return;
   e.dead=true; SFX.die(e.tier>1); burst(e.x,e.y,e.color,e.tier?22:12,e.tier?260:180);
   run.kills++; run.killsPhase++; S.totalKills++;
@@ -781,6 +907,25 @@ function killEnemy(e){
   /* v0.8: sustains por abate — ciclo térmico e sanguessuga */
   if(st.killCool) run.p.heat=Math.max(0,run.p.heat-st.killCool);
   if(st.killHeal) run.p.hp=Math.min(st.maxHp,run.p.hp+st.killHeal);
+  /* sobrecarga de abate: chance de armar tiro pesado (CD interno de 1s) */
+  if(st.heavyChance && !run.p.heavyReady && run.t-run.heavyT>1 && Math.random()<st.heavyChance){
+    run.p.heavyReady=true; addText(run.p.x,run.p.y-40,"CARGA PESADA","#FFC94D"); }
+  /* v0.13: estilhaço — abate dispara fragmentos radiais em área.
+     fromShard evita recursão (fragmento que mata não gera novos fragmentos). */
+  if(lv("shard")>0 && !fromShard && !e.boss){
+    const N=5, R=90;
+    ring(e.x,e.y,R); burst(e.x,e.y,"#FFC94D",10,260);
+    for(let k=0;k<N;k++){
+      const fa=(k/N)*Math.PI*2 + rnd(-.2,.2);
+      const fx=e.x+Math.cos(fa)*R, fy=e.y+Math.sin(fa)*R;
+      run.frags.push({x:e.x,y:e.y,tx:fx,ty:fy,t:0});
+      run.enemies.forEach(o=>{ if(o.dead||o===e)return;
+        if(Math.hypot(o.x-fx,o.y-fy)<40+o.size){
+          o.hp-=Math.max(o.max*0.06, 14);   /* 6% da vida máx do atingido, mínimo 14 */
+          if(o.hp<=0) killEnemy(o, true); } });
+    }
+    tone(700,300,.12,"sawtooth",.12);
+  }
   /* bombardeiro: morte por dano = detonação telegrafada (.5s);
      autodetonação = a carga JÁ foi o aviso, explode imediato */
   if(e.bomber) run.hazards.push({x:e.x,y:e.y,t:0,delay:e.selfDet?0:.5,r:95,dmg:e.dmg,done:false});
@@ -811,10 +956,15 @@ function killEnemy(e){
   if(e.coin==="c2"&&!S.seenC2){ S.seenC2=true; toast("NOVA MOEDA DETECTADA \u2014 COMPONENTES"); persist(); }
   if(e.coin==="c3"&&!S.seenC3){ S.seenC3=true; toast("NOVA MOEDA DETECTADA \u2014 N\u00DACLEOS"); persist(); }
 }
-function damagePlayer(dmg){
+function damagePlayer(dmg, src){
   const p=run.p, st=stats();
   if(p.iframes>0) return;
   p.hp-=dmg*st.dmgTaken; p.iframes=Math.max(p.iframes,.35); p.lastHurtT=run.t;
+  /* retaliação: reflete % do dano ao agressor (qualquer fonte) */
+  if(st.retal && src && !src.dead){
+    damageEnemy(src, dmg*st.retal, false, false);
+    run.arcs.push({x1:p.x,y1:p.y,x2:src.x,y2:src.y,t:0});
+  }
   /* v0.8: protocolo de pânico — abaixo de 30%, 2s invulnerável (30s cd) */
   if(st.panic && p.hp>0 && p.hp<st.maxHp*.3 && run.t-(p.panicT||-99)>30){
     p.panicT=run.t; p.iframes=Math.max(p.iframes,2);
@@ -852,21 +1002,28 @@ function offerAbilityCards(){
   cardPause=true;
   const box=$("cards-box"); box.innerHTML="";
   pick.forEach(a=>{
-    const c=document.createElement("div"); c.className="card";
+    const c=document.createElement("div"); c.className="card boss-card";
     c.style.setProperty("--cc",a.color);
-    c.innerHTML=`<div class="card-tag">HABILIDADE</div>
+    c.innerHTML=`<span class="card-corner tl"></span><span class="card-corner tr"></span>
+      <span class="card-corner bl"></span><span class="card-corner br"></span>
+      <div class="card-sheen"></div>
+      <div class="card-tag">PROTOCOLO DE COMBATE</div>
       <div class="card-name">${a.n}</div>
       <div class="card-desc">${a.d}</div>
-      <div class="card-take">SELECIONAR</div>`;
+      <div class="card-take">INTEGRAR</div>`;
     c.addEventListener("mouseenter",()=>SFX.hover());
     c.onclick=()=>chooseAbility(a.id);
     box.appendChild(c);
   });
-  $("cards-screen").classList.remove("hidden");
+  $("cards-title").innerHTML='GUARDI\u00C3O <span>NEUTRALIZADO</span>';
+  $("cards-sub").textContent="INTEGRE UM PROTOCOLO DE COMBATE \u2014 RARO";
+  $("cards-screen").className="screen boss-reward";
   SFX.phase();
 }
 function chooseAbility(id){
   run.abils[id]=true; SFX.key();
+  /* drone de apoio: adiciona um orbitador na hora */
+  if(id==="escort") run.drones.push({ang:Math.random()*6.28, fireT:0, x:null, y:null, temp:true});
   $("cards-screen").classList.add("hidden"); cardPause=false;
   finishBossReward();
 }
@@ -874,6 +1031,41 @@ function finishBossReward(){
   if(!run.pendingBossReward) return;
   run.pendingBossReward=false;
   advancePhase();
+}
+/* ---- cards de MELHORIA de nível (v0.14) ---- */
+function offerUpgradeCards(){
+  // elegíveis: melhorias que ainda não chegaram ao tier 3
+  const avail=UPGRADES.filter(u=>ulv(u.id)<3);
+  if(!avail.length) return;   // tudo no máximo
+  run.plevel++;
+  const N=Math.min(avail.length, 4+(Math.random()<.5?1:0));  // 4 ou 5 cards
+  const pool=avail.slice(), pick=[];
+  while(pick.length<N && pool.length){
+    const i=Math.floor(Math.random()*pool.length);
+    pick.push(pool[i]); pool.splice(i,1);
+  }
+  cardPause=true;
+  const box=$("cards-box"); box.innerHTML="";
+  pick.forEach(u=>{
+    const nextTier=ulv(u.id)+1;
+    const c=document.createElement("div"); c.className="card upg-card"+(nextTier===3?" t3":"");
+    c.innerHTML=`<div class="card-tag">${u.cat} \u00B7 N\u00CDVEL ${nextTier}${nextTier===3?" \u2605":""}</div>
+      <div class="card-name">${u.n}</div>
+      <div class="card-desc">${u.d}</div>
+      <div class="card-tierdots">${"\u25C6".repeat(ulv(u.id))}${"\u25C7".repeat(3-ulv(u.id))}</div>
+      <div class="card-take">INSTALAR</div>`;
+    c.addEventListener("mouseenter",()=>SFX.hover());
+    c.onclick=()=>chooseUpgrade(u.id);
+    box.appendChild(c);
+  });
+  $("cards-title").innerHTML='N\u00CDVEL <span>'+String(run.plevel).padStart(2,"0")+'</span>';
+  $("cards-sub").textContent="INSTALE UMA MELHORIA DE CAMPO";
+  $("cards-screen").className="screen level-reward";
+  SFX.key();
+}
+function chooseUpgrade(id){
+  run.ups[id]=(run.ups[id]||0)+1; SFX.buy();
+  $("cards-screen").classList.add("hidden"); cardPause=false;
 }
 
 function advancePhase(){
@@ -912,13 +1104,24 @@ function update(dt){
   run.t+=dt;
   if(run.t < p.dashUntil){
     p.x+=p.dashDx*950*dt; p.y+=p.dashDy*950*dt;
-    /* passo de fase: rastro que fere quem tocar */
-    if(hasAb("phase")){ const pd=estDPS()*0.6*dt;
+    /* impulso reforçado t3 / reflexos t3: efeitos ao atravessar um inimigo */
+    if(st.dashHit || st.dashCoolPurge){
+      run.enemies.forEach(e=>{ if(e.dead||e._dashed)return;
+        if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+18){ e._dashed=true;
+          if(st.dashHit) damageEnemy(e, st.meleeDmg*.6*depthDmgMul(), false, false);
+          if(st.dashCoolPurge){ p.heat=Math.max(0,p.heat*.8);
+            addText(p.x,p.y-20,"-CALOR","#46E0D4"); } } });
+    }
+    /* passo de fase (habilidade de boss): rastro que fere (15% vida máx/s) */
+    if(hasAb("phase")){
       run.enemies.forEach(e=>{ if(e.dead)return;
-        if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+20){ damageEnemy(e,pd,false,false); } });
-      run.parts.push({x:p.x,y:p.y,vx:0,vy:0,life:.25,c:"#46E0D4"});
+        if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+26){ e.hp-=pctDot(e,0.15)*dt;
+          if(e.hp<=0) killEnemy(e); } });
+      run.trail.push({x:p.x,y:p.y,t:0});
+      for(let i=0;i<2;i++) run.parts.push({x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-30,30),vy:rnd(-30,30),life:.4,c:"#46E0D4"});
     }
   } else {
+    run.enemies.forEach(e=>{ if(e._dashed) e._dashed=false; });
     let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
     if(dx||dy){ const m=Math.hypot(dx,dy); p.fx=dx/m; p.fy=dy/m;
       p.x+=dx/m*st.spd*dt; p.y+=dy/m*st.spd*dt; }
@@ -927,8 +1130,13 @@ function update(dt){
   p.iframes=Math.max(0,p.iframes-dt);
   /* v0.8: regen percentual da vida máxima, fora de combate */
   if(p.hp<st.maxHp && run.t-p.lastHurtT>3) p.hp=Math.min(st.maxHp,p.hp+st.maxHp*st.regenPct*dt);
+  /* nanorreparo: regen mesmo em combate */
+  if(p.hp<st.maxHp && st.combatRegenPct) p.hp=Math.min(st.maxHp,p.hp+st.maxHp*st.combatRegenPct*dt);
   if(p.dashCharges<st.dashMax && run.t-p.dashT>st.dashCd){ p.dashCharges++; p.dashT=run.t; }
-  if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*dt);
+  /* recarga de granada por cargas */
+  if(S.grenade){ if(p.grenCharges==null) p.grenCharges=grenMax();
+    if(p.grenCharges<grenMax() && run.t-p.grenT>grenCd()){ p.grenCharges++; p.grenT=run.t; } }
+  if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*st.coolRate*dt);
   if(p.heat>85 && Math.random()<dt*3) SFX.warnHot();
   if(mouse.l) tryShoot(st,dt);
   if(mouse.r) tryMelee(st);
@@ -947,12 +1155,16 @@ function update(dt){
         const da2=Math.atan2(best.y-dr.y,best.x-dr.x);
         run.bullets.push({x:dr.x,y:dr.y,ox:dr.x,oy:dr.y,falloff:false,
           vx:Math.cos(da2)*700,vy:Math.sin(da2)*700,
-          dmg:st.droneDmg,crit:false,pierce:0,life:.8,hitset:new Set()});
+          dmg:(dr.temp?st.droneDmg*.65:st.droneDmg)*depthDmgMul(),crit:false,pierce:0,life:.8,hitset:new Set()});
         tone(920,600,.05,"square",.06);
       } else dr.fireT=.15;
     }
   });
   run.spawnT-=dt;
+  /* v0.14: sobe de nível ao cruzar a metade da fase (1 por fase) */
+  if(!run.bossUp && run.leveledPhase<run.depth && run.killsPhase>=phaseQuota(run.depth)*0.5){
+    run.leveledPhase=run.depth; offerUpgradeCards();
+  }
   const alive=run.enemies.filter(e=>!e.dead).length;
   const target=Math.min(3+run.depth+(run.depth>=4?2:0),12);
   if(run.spawnT<=0 && alive<target && run.spawnPool>0){
@@ -1105,25 +1317,23 @@ function update(dt){
     }
   }
   run.enemies=run.enemies.filter(e=>!e.dead);
-  /* ---- efeitos de habilidade contínuos (v0.11) ---- */
-  // queimadura (fogo)
+  /* ---- efeitos de habilidade contínuos (v0.12: % vida máx) ---- */
+  // queimadura (fogo) — 7% vida máx/s
   run.enemies.forEach(e=>{ if(e.dead||!e.burn||e.burn<=0)return;
-    e.burn-=dt; e.hp-=e.burnDps*dt;
+    e.burn-=dt; e.hp-=pctDot(e,e.burnFrac)*dt;
     if(Math.random()<dt*8) run.parts.push({x:e.x+rnd(-8,8),y:e.y+rnd(-8,8),vx:0,vy:-40,life:.3,c:"#FF7A1C"});
     if(e.hp<=0) killEnemy(e); });
-  // poças de ácido
-  run.pools.forEach(pl=>{ pl.t+=dt;
-    if(pl.t<0) return;               // ainda no delay de 1s (t começa em -1)
-    pl.life-=dt;
+  // poças de ácido — 7% vida máx/s
+  run.pools.forEach(pl=>{ pl.t+=dt; pl.life-=dt;
     run.enemies.forEach(e=>{ if(e.dead)return;
-      if(Math.hypot(e.x-pl.x,e.y-pl.y)<pl.r+e.size*.5){ e.hp-=pl.dps*dt;
+      if(Math.hypot(e.x-pl.x,e.y-pl.y)<pl.r+e.size*.5){ e.hp-=pctDot(e,pl.frac)*dt;
         if(e.hp<=0) killEnemy(e); } });
   });
   run.pools=run.pools.filter(pl=>pl.life>0);
-  // armadura tesla — dano por contato
-  if(hasAb("tesla")){ const tdps=estDPS()*0.35;
+  // armadura tesla — 15% vida máx/s, raio maior
+  if(hasAb("tesla")){
     run.enemies.forEach(e=>{ if(e.dead)return;
-      if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+22){ e.hp-=tdps*dt;
+      if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+40){ e.hp-=pctDot(e,0.15)*dt;
         if(Math.random()<dt*6) run.parts.push({x:(e.x+p.x)/2,y:(e.y+p.y)/2,vx:0,vy:0,life:.15,c:"#4BC8E0"});
         if(e.hp<=0) killEnemy(e); } });
   }
@@ -1155,15 +1365,17 @@ function update(dt){
           dd*=Math.max(.3, 1 - (trav/640)*.7); }
         damageEnemy(e,dd,b.crit,false);
         applyBulletFx(b,e,dd);
-        if(b.pierce>0){ b.pierce--; }
-        else if(b.bounce>0){ /* ricochete: redireciona ao inimigo mais próximo */
-          b.bounce--; let best=null,bdd=260;
+        /* ricochete tem prioridade: redireciona ao próximo alvo (funciona no sniper) */
+        if(b.bounce>0){
+          b.bounce--; let best=null,bdd=280;
           run.enemies.forEach(o=>{ if(o.dead||b.hitset.has(o))return;
             const od=Math.hypot(o.x-b.x,o.y-b.y); if(od<bdd){bdd=od;best=o;} });
           if(best){ const ba=Math.atan2(best.y-b.y,best.x-b.x);
             b.vx=Math.cos(ba)*b.spd; b.vy=Math.sin(ba)*b.spd; }
+          else if(b.pierce>0){ b.pierce--; }
           else b.life=0;
         }
+        else if(b.pierce>0){ b.pierce--; }
         else b.life=0;
       }});
     /* interceptar mísseis: abatido, explode DANIFICANDO os inimigos ao redor */
@@ -1254,14 +1466,25 @@ function render(){
   cx.strokeRect(10,10,W-20,H-20); cx.setLineDash([]);
   if(!run.on){ cx.restore(); return; }
   const p=run.p;
-  /* poças de ácido (v0.11) */
-  run.pools.forEach(pl=>{ if(pl.t<0) return;
-    const k=Math.min(pl.life/5,1);
+  /* poças de ácido */
+  run.pools.forEach(pl=>{
     cx.fillStyle=`rgba(140,224,75,${.12+.12*Math.sin(run.t*4+pl.x)})`;
     cx.beginPath(); cx.arc(pl.x,pl.y,pl.r,0,7); cx.fill();
-    cx.strokeStyle=`rgba(140,224,75,${.4*k})`; cx.lineWidth=1.5;
+    cx.strokeStyle=`rgba(140,224,75,${.4*Math.min(pl.life/5,1)})`; cx.lineWidth=1.5;
     cx.beginPath(); cx.arc(pl.x,pl.y,pl.r,0,7); cx.stroke();
   });
+  /* trilha do passo de fase */
+  run.trail.forEach(tr=>{ tr.t+=1/60; const k=1-tr.t/.5;
+    if(k>0){ cx.strokeStyle=`rgba(70,224,212,${.6*k})`; cx.lineWidth=18*k;
+      cx.beginPath(); cx.arc(tr.x,tr.y,10,0,7); cx.stroke(); } });
+  run.trail=run.trail.filter(tr=>tr.t<.5);
+  /* fragmentos do estilhaço: risco curto voando pra fora, esmaecendo */
+  run.frags.forEach(fr=>{ fr.t+=1/60; const k=Math.min(fr.t/.18,1);
+    const cx0=fr.x+(fr.tx-fr.x)*k, cy0=fr.y+(fr.ty-fr.y)*k;
+    const px=fr.x+(fr.tx-fr.x)*Math.max(0,k-.25), py=fr.y+(fr.ty-fr.y)*Math.max(0,k-.25);
+    cx.strokeStyle=`rgba(255,201,77,${1-k})`; cx.lineWidth=2.5;
+    cx.beginPath(); cx.moveTo(px,py); cx.lineTo(cx0,cy0); cx.stroke(); });
+  run.frags=run.frags.filter(fr=>fr.t<.18);
   run.pickups.forEach(pk=>{
     const c=pk.kind==="c1"?"#C8D64B":pk.kind==="c2"?"#4BB7D6":pk.kind==="c3"?"#C64BD6":"#FF7A1C";
     /* piscando nos últimos 2s antes de expirar */
@@ -1403,8 +1626,8 @@ function hud(){
   if(!run.on){ return; }
   const st=stats(), p=run.p;
   $("hp-bar").firstElementChild.style.transform=`scaleX(${Math.max(p.hp,0)/st.maxHp})`;
-  $("heat-bar").firstElementChild.style.transform=`scaleX(${p.heat/100})`;
-  const ht=$("heat-txt"), hf=heatFactor(p.heat);
+  $("heat-bar").firstElementChild.style.transform=`scaleX(${Math.min(p.heat/st.heatCap,1)})`;
+  const ht=$("heat-txt"), hf=heatFactor(p.heat,st);
   ht.textContent = hf<1 ? `CALOR ${Math.round(p.heat)}% \u2014 EFICI\u00CANCIA ${Math.round(hf*100)}%`
                         : `CALOR ${Math.round(p.heat)}%`;
   ht.classList.toggle("hot",p.heat>85);
@@ -1433,8 +1656,9 @@ function hud(){
   const dashF=p.dashCharges>=st.dashMax?1:Math.min((run.t-p.dashT)/st.dashCd,1);
   let cds=`<div class="cd ${meleF>=1?'ready':''}"><span>\u00CAMBOLO</span><b>BD</b><div class="cbar"><i style="transform:scaleX(${meleF})"></i></div></div>`;
   cds+=`<div class="cd ${p.dashCharges>0?'ready':''}"><span>ESQUIVA ${"\u25C6".repeat(p.dashCharges)}${"\u25C7".repeat(Math.max(0,st.dashMax-p.dashCharges))}</span><b>SP</b><div class="cbar"><i style="transform:scaleX(${dashF})"></i></div></div>`;
-  if(S.grenade){ const gf=Math.min((run.t-p.grenT)/8,1);
-    cds+=`<div class="cd ${gf>=1?'ready':''}"><span>GRANADA</span><b>Q</b><div class="cbar"><i style="transform:scaleX(${gf})"></i></div></div>`; }
+  if(S.grenade){ const gmax=grenMax(), gc=(p.grenCharges==null?gmax:p.grenCharges);
+    const gf=gc>=gmax?1:Math.min((run.t-p.grenT)/grenCd(),1);
+    cds+=`<div class="cd ${gc>0?'ready':''}"><span>GRANADA ${"\u25C6".repeat(gc)}${"\u25C7".repeat(Math.max(0,gmax-gc))}</span><b>Q</b><div class="cbar"><i style="transform:scaleX(${gf})"></i></div></div>`; }
   $("cd-hud").innerHTML=cds;
   /* habilidades ativas nesta run */
   const act=Object.keys(run.abils||{});
@@ -1590,16 +1814,44 @@ function renderArsenal(){
     }
     box.appendChild(wrap);
   });
-  /* granada */
+  /* granada com upgrades expansíveis */
   const g=document.createElement("div"); g.className="wpn-wrap";
   const gh=document.createElement("div"); gh.className="wpn-head";
-  gh.innerHTML=`<div><div class="w-name">GRANADA DE PLASMA ${S.grenade?'<span style="color:var(--teal);font-size:10px">// ADQUIRIDA</span>':""}</div>
-    <div class="w-desc">Consum\u00EDvel de \u00E1rea [Q], recarga de 8s. Resposta ao cerco quando o \u00EAmbolo \u00E9 arriscado demais.</div></div>`;
+  const gUps=[
+    {id:"g_extra", n:"Bandoleira", d:"+1 carga de granada", max:1, base:220},
+    {id:"g_dmg",   n:"Carga refor\u00E7ada", d:"+35% de dano da granada por n\u00EDvel", max:2, base:130, mult:1.9},
+    {id:"g_cd",    n:"Recarga r\u00E1pida", d:"-25% de recarga por n\u00EDvel", max:2, base:130, mult:1.9},
+  ];
+  const gExpand=S.grenade;
+  gh.innerHTML=`<div><div class="w-name">GRANADA DE PLASMA ${S.grenade?'<span style="color:var(--teal);font-size:10px">// ADQUIRIDA</span>':""}`+
+    `${gExpand?`<span class="caret">${S._openW==="gren"?"\u25BC":"\u25B6"}</span>`:""}</div>`+
+    `<div class="w-desc">Consum\u00EDvel de \u00E1rea [Q]. Resposta ao cerco quando o \u00EAmbolo \u00E9 arriscado demais.</div></div>`;
   gh.appendChild(S.grenade ? buyBtn("ADQUIRIDA",false,null)
     : buyBtn(`${GRENADE_COST} sucata bruta`, S.scrap>=GRENADE_COST, ()=>{
         if(S.scrap<GRENADE_COST){SFX.deny();return;}
         S.scrap-=GRENADE_COST; S.grenade=true; persist(); SFX.key(); renderWallet(); renderArsenal(); }));
-  g.appendChild(gh); box.appendChild(g);
+  g.appendChild(gh);
+  if(gExpand && S._openW!=="gren"){
+    const hint=document.createElement("div"); hint.className="expand-hint";
+    hint.textContent="\u25BC VER UPGRADES DA GRANADA ("+gUps.length+")";
+    hint.addEventListener("click",()=>{ S._openW="gren"; SFX.hover(); renderArsenal(); });
+    g.appendChild(hint);
+  }
+  if(gExpand){ gh.addEventListener("click",ev=>{ if(ev.target.closest("button"))return;
+    S._openW=S._openW==="gren"?null:"gren"; SFX.hover(); renderArsenal(); }); }
+  if(gExpand && S._openW==="gren"){
+    const list=document.createElement("div"); list.className="wupg-list";
+    gUps.forEach(u=>{ const cur=lv(u.id), maxed=cur>=u.max;
+      const cost=Math.round(u.base*Math.pow(u.mult||1,cur)), can=!maxed && S.scrap>=cost;
+      const el=document.createElement("div"); el.className="node";
+      el.innerHTML=`<div><div class="n-name">${u.n}</div><div class="n-desc">${u.d}</div></div><div class="n-lv">${cur}/${u.max}</div>`;
+      el.appendChild(buyBtn(maxed?"M\u00C1X":`${cost} sucata`, can, ()=>{
+        if(S.scrap<cost){SFX.deny();return;}
+        S.scrap-=cost; S.nodes[u.id]=cur+1; persist(); SFX.buy(); renderWallet(); renderArsenal(); renderStats(); }));
+      list.appendChild(el); });
+    g.appendChild(list);
+  }
+  box.appendChild(g);
   /* segundo drone — liberado pela Baia de Acoplagem (sem dropdown) */
   if(lv("dbay")>0){
     const d2=document.createElement("div"); d2.className="wpn-wrap"+(S.drone2?" equipped":"");
@@ -1616,7 +1868,7 @@ function renderArsenal(){
 /* aba de atributos — o efeito real dos upgrades, visível */
 function renderStats(){
   const st=stats(), w=WEAPONS[S.equipped], wm=weaponMods(S.equipped);
-  const shotDmg = w.dmg*wm.dmg*st.dmgMul;
+  const shotDmg = w.dmg*wm.dmg*st.dmgMul*depthDmgMul();
   const pel = w.pellets + wm.pellets;
   const sps = 1/(w.interval/(st.rateMul*wm.rate));
   const dps = (shotDmg * pel * (st.dshot?2:1) * sps
@@ -1624,6 +1876,7 @@ function renderStats(){
   const rows=[
     ["Arma equipada", w.name, true],
     ["Dano por proj\u00E9til", shotDmg.toFixed(1)+(pel>1?` \u00D7${pel}`:"")+(st.dshot?" \u00D72":"")],
+    ["B\u00F4nus de profundidade", "+"+Math.round((depthDmgMul()-1)*100)+"% dano"],
     ["Disparos/segundo", sps.toFixed(1)],
     ["DPS estimado (frio)", dps, true],
     ["Chance de cr\u00EDtico", Math.round(st.critC*100)+"%"],
@@ -1631,7 +1884,6 @@ function renderStats(){
     ["Integridade m\u00E1xima", Math.round(st.maxHp)],
     ["Regenera\u00E7\u00E3o", (st.regenPct*100).toFixed(1)+"%/s (fora de combate)"],
     ["Redu\u00E7\u00E3o de dano", Math.round((1-st.dmgTaken)*100)+"%"],
-    ["Perfura\u00E7\u00E3o extra", "+"+st.pierceBonus+" inimigo(s)"],
     ["Resfriamento por abate", "-"+st.killCool+"\u00B0"],
     ["Cura por abate", "+"+st.killHeal],
     ["Velocidade", Math.round(st.spd)+" u/s"],
