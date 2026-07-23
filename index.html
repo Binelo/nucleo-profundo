@@ -36,7 +36,7 @@ canvas{display:block;background:#0D1216;image-rendering:pixelated}
 #heat-wrap{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);text-align:center}
 #heat-bar{width:340px;height:14px;background:#0a0e11;border:1px solid var(--line);position:relative;margin:0 auto}
 #heat-bar>i{position:absolute;inset:1px;transform-origin:left;background:linear-gradient(90deg,#c8611b,var(--hazard))}
-#heat-bar::before{content:"";position:absolute;left:60%;top:-3px;bottom:-3px;width:1px;background:var(--warn);opacity:.7}
+#heat-bar::before{content:"";position:absolute;left:var(--warn-at,60%);top:-3px;bottom:-3px;width:1px;background:var(--warn);opacity:.7;transition:left .2s}
 #heat-txt{font-size:10px;letter-spacing:.2em;color:var(--hazard);margin-top:4px}
 #heat-txt.hot{color:var(--corrupt);animation:blink .5s steps(2) infinite}
 @keyframes blink{50%{opacity:.3}}
@@ -122,7 +122,7 @@ h2{font-size:15px;letter-spacing:.3em;color:var(--white);border-bottom:1px solid
 .wpn-wrap{background:var(--panel2);border:1px solid var(--line);padding:12px 14px;margin-bottom:8px}
 .wpn-wrap.equipped{border-left:3px solid var(--teal)}
 .wpn-wrap:hover{border-color:#31434f}
-#cards-box{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;position:relative;z-index:2}
+#cards-box{display:flex;gap:15px;justify-content:center;flex-wrap:wrap;position:relative;z-index:2}
 .card{width:250px;background:var(--panel);border:1px solid var(--line);
   padding:22px 20px;cursor:pointer;text-align:left;transition:transform .12s,border-color .12s,box-shadow .2s;position:relative;overflow:hidden}
 .card-tag{font-family:var(--font-m);font-size:9px;letter-spacing:.28em;margin-bottom:10px}
@@ -251,7 +251,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div class="panel">
         <button class="gear" id="btn-cfg-1" title="Configurações">&#9881;</button>
         <h1>NÚCLEO <span>PROFUNDO</span></h1>
-        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.15</div>
+        <div class="sub">PROTOCOLO DE CONTENÇÃO // UNIDADE DE RECUPERAÇÃO 07 // v0.21</div>
         <p style="max-width:640px;font-size:14px;line-height:1.7">
           A fundição falhou. As sentinelas enlouqueceram e algo orgânico cresce nos níveis
           inferiores. Desça, recupere o que puder, e volte — cada descida te leva mais fundo.
@@ -371,7 +371,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - nós das árvores em grade de 2 colunas; o desbloqueio da
      árvore seguinte aparece ABAIXO da árvore atual
    - Arsenal: armas compradas viram menus expansíveis com
-     upgrades específicos por arma (comprados com sucata bruta)
+     upgrades específicos por arma (comprados com metal)
    v0.11 (playtest 6 — habilidades de boss):
    - 12 cards; efeitos de bala; glow; dropdown; sintetizar
    v0.12 (playtest 6b — balanceamento):
@@ -397,6 +397,55 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
    - telas de terminal digitadas no boot e na morte + fala robótica
      "Lançando Sentinela N" ao iniciar
    - bala do jogador azul; balas de drone continuam brancas
+   v0.16 (ajustes):
+   - voz de lançamento (speechSynthesis) removida — variava demais
+     entre navegadores; speakLaunch virou no-op
+   - cards de melhoria de nível agora aparecem SEMPRE 5 (era 4-5)
+   v0.17 (ajustes de balanceamento):
+   - ARMADURA TESLA: descarga única de 20% da vida máx. ao encostar
+     (rearma só se o inimigo se afastar e tocar de novo) — era 15%/s
+   - PASSO DE FASE: 20% da vida máx. de uma vez por inimigo atravessado
+     na esquiva — era 15%/s de rastro
+   - NANORREPARO: 0,5/0,8/1,2% da vida máx/s (era 0,3/0,6/0,8)
+   - custos de árvore mais altos por tier: c2 ×1,4, c3 ×1,6
+     (gateways ficam de fora)
+   - inimigos batem mais forte a partir da fase 5 (+15%/fase além da 4)
+   - tiro guiado + projétil duplo: cada projétil mira um inimigo
+     diferente (antes convergiam pro cursor e pareciam 1 só)
+   v0.18 (calor + inimigos fundos):
+   - CÂMARA AMPLA agora eleva o LIMIAR de superaquecimento (a marca
+     amarela anda pra frente), não o teto de calor
+   - FORJA AMBULANTE (fase 6): tanque lento com aura que esquenta sua
+     arma e reduz o resfriamento; ao morrer solta jorro de calor
+   - TECELÃ CORROMPIDA (fase 7): suporte resistente que cura por
+     filamento o aliado ferido mais próximo — alvo prioritário
+   v0.19 (economia, bosses e corrompidos):
+   - moedas renomeadas: c1 'sucata de sentinela' -> SUCATA (custo +25%);
+     scrap 'sucata bruta' -> METAL
+   - guardiões mais duros (+vida) e agora vêm com escolta e reposição
+     periódica de poucos inimigos durante a luta
+   - ENXAME: novo melee fraco/rápido que vem em grupo (variedade de melee)
+   - INIMIGOS CORROMPIDOS: aparência distinta (halo roxo/verde) e chance
+     de spawn 2%/6%/8%/10% por faixa de fase. Arquétipos:
+     Ceifador (melee 2x rápido, alcance maior), Fuzileiro (rajada de 3),
+     Franco-atirador (laser telegrafado + tiro forte), Semeador (poça de
+     corrupção persistente), Fragmentador (6 projéteis ao explodir),
+     Aríete (investida telegrafada), Reator instável (explode ao morrer),
+     Sustentador (aura que cura aliados), Fantasma (pisca/teleporta)
+   v0.20 (ajustes de dificuldade):
+   - Baia de acoplagem (libera 2º drone) custa 120 núcleos (era ~14)
+   - enxame mais rápido que o jogador (spd 268) e mais vida (26)
+   - fantasma teleporta com muito mais frequência (~1s)
+   - ataques corpo a corpo inimigos 2x mais rápidos
+   - cura do Sustentador dobrada (12% da vida máx/s)
+   - chance de corrompido: 3% na fase 1, +3% por fase (teto 60%)
+   v0.21 (ajustes de mira, boss e guiado):
+   - franco-atirador: a mira SEGUE o jogador e só trava nos últimos ~0,15s
+     (obriga esquiva no tempo certo); bala mais rápida; sempre nasce em par
+   - guardião agora vem com 6 inimigos de escolta
+   - tiro guiado volta a seguir SEMPRE o cursor (foco manual) e tem o
+     alcance DOBRADO quando a habilidade está ativa
+   - forja ambulante esquenta bem mais (aura mais agressiva)
    ========================================================= */
 
 const SAVE_KEY = "nucleo-profundo-v1";
@@ -435,7 +484,7 @@ const WEAPONS = {
     dmg:45, interval:.92, heat:22, speed:1150, spread:.006, pellets:1, pierce:99, life:1.6, cost:160 },
 };
 const GRENADE_COST = 220;
-/* v0.10: upgrades específicos por arma (comprados com sucata bruta) */
+/* v0.10: upgrades específicos por arma (comprados com metal) */
 const WUPG = {
   pistol:[
     {id:"p_dmg", n:"Bobinas polidas",     d:"+12% de dano da pistola",   max:3, base:60,  mult:1.8},
@@ -498,7 +547,7 @@ const TREE3 = { name:"PROTOCOLO AUXILIAR", coin:"c3",
     {id:"t3dmg",  n:"Núcleo ofensivo",    d:"+8% de dano (multiplica tudo)",     max:3, coin:"c3", base:7,  mult:2},
     {id:"t3hp",   n:"Chassi reforçado",   d:"+30 de integridade",                max:3, coin:"c3", base:7,  mult:2},
     {id:"t3pick", n:"Extrator",           d:"+15% de recursos coletados",        max:2, coin:"c3", base:6,  mult:2},
-    {id:"dbay",   n:"Baia de acoplagem",  d:"Libera a compra de um SEGUNDO drone no Arsenal.", max:1, coin:"c3", base:14, mult:1, gateway:true},
+    {id:"dbay",   n:"Baia de acoplagem",  d:"Libera a compra de um SEGUNDO drone no Arsenal.", max:1, coin:"c3", base:120, mult:1, gateway:true},
   ]};
 const TREES = [TREE1, TREE2, TREE3];
 /* ---------- habilidades de boss (v0.11) ----------
@@ -514,7 +563,7 @@ const ABILITIES = [
   {id:"homing", n:"TIRO GUIADO", group:"ammo",
    d:"Suas balas curvam em dire\u00E7\u00E3o \u00E0 mira.", color:"#C64BD6"},
   {id:"tesla",  n:"ARMADURA TESLA", group:"body",
-   d:"Inimigos encostados em voc\u00EA sofrem 15% da vida m\u00E1xima por segundo.", color:"#4BC8E0"},
+   d:"Ao encostar em voc\u00EA, o inimigo leva 20% da vida m\u00E1xima de uma vez. S\u00F3 descarrega de novo se ele se afastar e tocar outra vez.", color:"#4BC8E0"},
   {id:"reach",  n:"\u00CAMBOLO ESTENDIDO", group:"melee",
    d:"O alcance efetivo do golpe corpo a corpo aumenta 60%.", color:"#46E0D4"},
   {id:"surge",  n:"SOBRECARGA", group:"melee",
@@ -524,7 +573,7 @@ const ABILITIES = [
   {id:"venge",  n:"N\u00DACLEO DE VINGAN\u00C7A", group:"body",
    d:"Ao tomar dano, libera uma onda de choque que empurra e fere ao redor (cd 3s).", color:"#E8434A"},
   {id:"phase",  n:"PASSO DE FASE", group:"dodge",
-   d:"A esquiva deixa um rastro que fere quem o tocar (15% da vida m\u00E1x).", color:"#46E0D4"},
+   d:"A esquiva que atravessa um inimigo d\u00E1 20% da vida m\u00E1xima dele de uma vez.", color:"#46E0D4"},
   {id:"frenzy", n:"FRENESI", group:"risk",
    d:"Abaixo de 50% de vida, ganha at\u00E9 +40% de dano conforme a vida cai.", color:"#E8434A"},
   {id:"harvest",n:"COLHEITA", group:"econ",
@@ -542,7 +591,7 @@ const UPGRADES = [
   {id:"u_reflex",n:"REFLEXOS",            cat:"MOBILIDADE", d:"+15% na recarga da esquiva (3º: atravessar inimigo na esquiva remove 20% do calor)."},
   {id:"u_phase", n:"FASE EST\u00C1VEL",      cat:"MOBILIDADE", d:"+0,1s de invulnerabilidade na esquiva (3º: +0,25s e clar\u00E3o que empurra)."},
   {id:"u_cool",  n:"DISSIPADOR ATIVO",    cat:"CALOR",      d:"Resfriamento passivo mais r\u00E1pido (+20/+20/+40%)."},
-  {id:"u_cap",   n:"C\u00C2MARA AMPLA",      cat:"CALOR",      d:"Teto de calor +12% (3º: +30%)."},
+  {id:"u_cap",   n:"C\u00C2MARA AMPLA",      cat:"CALOR",      d:"Superaquece mais tarde: +12% no limiar de calor (2º: +24% · 3º: +30%). A marca amarela anda pra frente."},
   {id:"u_heavy", n:"SOBRECARGA DE ABATE", cat:"CALOR",      d:"Abates podem tornar o pr\u00F3ximo tiro pesado: 10/18% (3º: 30% e perfura)."},
   {id:"u_tol",   n:"TOLER\u00C2NCIA T\u00C9RMICA", cat:"CALOR",  d:"Penalidade de superaquecimento 25% mais fraca (3º: 60%)."},
   {id:"u_rate",  n:"GATILHO R\u00C1PIDO",    cat:"DISPARO",    d:"+6% de cad\u00EAncia (3º: +15%)."},
@@ -555,14 +604,20 @@ const UPGRADES = [
   {id:"u_mcool", n:"REFRIGERA\u00C7\u00C3O POR IMPACTO", cat:"\u00CAMBOLO", d:"Golpe resfria +40% a mais (3º: zera metade do calor atual)."},
   {id:"u_pick",  n:"COLETOR AMPLIADO",    cat:"UTILIDADE",  d:"+30% no raio de coleta (3º: +80%)."},
   {id:"u_recy",  n:"RECICLAGEM",          cat:"UTILIDADE",  d:"Inimigos dropam +10% de recursos (3º: +25%)."},
-  {id:"u_regen", n:"NANORREPARO",         cat:"UTILIDADE",  d:"Regenera 0,3% da vida m\u00E1x/s mesmo em combate (3º: 0,8%)."},
+  {id:"u_regen", n:"NANORREPARO",         cat:"UTILIDADE",  d:"Regenera 0,5% da vida m\u00E1x/s mesmo em combate (2º: 0,8% · 3º: 1,2%)."},
   {id:"u_retal", n:"RETALIA\u00C7\u00C3O",      cat:"UTILIDADE",  d:"Reflete 25/50/100% do dano recebido ao agressor."},
 ];
 const UPG = Object.fromEntries(UPGRADES.map(u=>[u.id,u]));
 const ulv = id => (run.ups && run.ups[id]) || 0;
 /* helpers de efeito por tier (t = nível 1..3) */
 const tier3 = (id,a,b,c)=>{ const t=ulv(id); return t>=3?c : t>=2?b : t>=1?a : 0; };
-const nodeCost = n => Math.round(n.base * Math.pow(n.mult, S.nodes[n.id]||0));
+/* v0.17: moedas de tier superior custam mais — c2 ×1,4, c3 ×1,6.
+   Nós de gateway (base 1) ficam de fora para não travar o bootstrap. */
+const COIN_COST_MUL = { c1:1.25, c2:1.4, c3:1.6, scrap:1 };
+const nodeCost = n => {
+  const mul = n.gateway ? 1 : (COIN_COST_MUL[n.coin]||1);
+  return Math.round(n.base * mul * Math.pow(n.mult, S.nodes[n.id]||0));
+};
 const lv = id => S.nodes[id]||0;
 
 function stats(){
@@ -577,7 +632,7 @@ function stats(){
     pickMul: (1 + .20*lv("pick")) * (1 + .15*lv("t3pick")) * (1 + tier3("u_recy",.10,.20,.25)),
     heatMul: 1 - .10*lv("heat1"),
     regenPct: .01*lv("regen"),
-    combatRegenPct: tier3("u_regen",.003,.006,.008),
+    combatRegenPct: tier3("u_regen",.005,.008,.012),
     dmgTaken: 1 - .06*lv("armor"),
     retal: tier3("u_retal",.25,.50,1),
     meleeDmg: 26 * (1 + .30*lv("melee")) * (1 + tier3("u_mdmg",.25,.50,.60)),
@@ -592,7 +647,11 @@ function stats(){
     dashBurst: ulv("u_phase")>=3,
     dashHit: ulv("u_dash")>=3,
     coolRate: 1 + tier3("u_cool",.20,.40,.80),
-    heatCap: 100 * (1 + tier3("u_cap",.12,.24,.30)),
+    heatCap: 100,
+    /* v0.18: Câmara Ampla empurra o LIMIAR de superaquecimento (antes da
+       penalidade) em vez do teto — a zona segura cresce e a marca amarela
+       da HUD anda pra direita. */
+    heatThresh: 60 * (1 + tier3("u_cap",.12,.24,.30)),
     overheatSoft: 1 - tier3("u_tol",.25,.45,.60),
     heavyChance: tier3("u_heavy",.10,.18,.30),
     heavyPierce: ulv("u_heavy")>=3,
@@ -691,7 +750,7 @@ function newRun(){
         dashT:-9, dashCharges:st.dashMax, dashUntil:0, dashDx:1, dashDy:0,
         iframes:0, meleeT:-9, grenT:-9, lastHurtT:-9, panicT:-99, fx:1, fy:0 },
     bullets:[], ebullets:[], enemies:[], pickups:[], parts:[], texts:[],
-    missiles:[], hazards:[], grens:[], rings:[], pools:[], orbs:[], arcs:[], trail:[], frags:[], bossUp:false,
+    missiles:[], hazards:[], grens:[], rings:[], pools:[], cpools:[], orbs:[], arcs:[], trail:[], frags:[], bossUp:false,
     abils:{}, surgeT:-99, vengeT:-99, lastPoolT:-99,
     ups:{}, plevel:0, leveledPhase:-1, heavyT:-99,
     drones: Array.from({length:st.droneCount},(_,i)=>({ang:i*Math.PI, fireT:0, x:null, y:null})),
@@ -702,16 +761,21 @@ function newRun(){
 /* fases mais longas, inimigos escalando mais (feedback: fase 3 na run 1) */
 const phaseQuota = d => 12 + 7*d;
 const phaseHpMul = d => 1 + .4*(d-1);
+/* v0.17: dano dos inimigos escala mais a partir da fase 5 (+15%/fase além da 4) */
+const enemyDmgMul = d => d<=4 ? 1 : 1 + .15*(d-4);
 
 /* v0.4: composição em pools com pesos — SEMPRE há inimigos à distância
    (anti-kiting circular). Bombardeiro entra na fase 3, lançadora na 5. */
 function pickEnemyType(d){
   let pool;
-  if(d<=1)      pool=[["runner",.7],["shooter",.3]];
-  else if(d===2)pool=[["runner",.42],["shooter",.28],["brute",.15],["gunner",.15]];
-  else if(d===3)pool=[["brute",.38],["gunner",.32],["bomber",.3]];
-  else if(d===4)pool=[["brute",.22],["gunner",.26],["bomber",.18],["elite",.22],["launcher",.12]];
-  else          pool=[["elite",.36],["brute",.12],["gunner",.2],["bomber",.12],["launcher",.2]];
+  if(d<=1)      pool=[["runner",.56],["swarm",.14],["shooter",.3]];
+  else if(d===2)pool=[["runner",.34],["swarm",.16],["shooter",.26],["brute",.12],["gunner",.12]];
+  else if(d===3)pool=[["brute",.3],["gunner",.28],["bomber",.22],["swarm",.2]];
+  else if(d===4)pool=[["brute",.2],["gunner",.22],["bomber",.16],["elite",.2],["launcher",.1],["swarm",.12]];
+  else if(d===5)pool=[["elite",.3],["brute",.1],["gunner",.18],["bomber",.1],["launcher",.18],["swarm",.14]];
+  /* v0.18: FORJA entra na fase 6; TECELÃ na fase 7 */
+  else if(d===6)pool=[["elite",.26],["forge",.18],["gunner",.16],["bomber",.1],["launcher",.12],["brute",.08],["swarm",.1]];
+  else          pool=[["elite",.24],["forge",.15],["weaver",.13],["gunner",.14],["launcher",.14],["bomber",.1],["swarm",.1]];
   let r=Math.random();
   for(const [t,w] of pool){ if(r<w) return t; r-=w; }
   return pool[0][0];
@@ -722,30 +786,82 @@ function pickEnemyType(d){
    HP levemente menor para o combate ser letal dos dois lados. */
 const ETYPES = {
   runner:{ hp:30, spd:158, dmg:28, size:16, color:"#E8434A", coin:"c1", cAmt:[2,3], tier:0 },
+  /* v0.19 — ENXAME: melee fraco, rápido e pequeno; vem em número (variedade de melee) */
+  swarm:{ hp:26, spd:268, dmg:16, size:11, color:"#E86A9B", coin:"c1", cAmt:[1,2], tier:0, swarm:true },
   shooter:{hp:26, spd:110, dmg:22, size:15, color:"#D66A4B", coin:"c1", cAmt:[2,3], tier:0, ranged:true },
   bomber:{ hp:22, spd:155, dmg:40, size:14, color:"#E8A13A", coin:"c1", cAmt:[2,3], tier:0, bomber:true },
   brute:{ hp:95,  spd:128, dmg:44, size:22, color:"#B33A7E", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3] },
   gunner:{ hp:75, spd:95,  dmg:34, size:20, color:"#9C4BD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,3], ranged:true },
   launcher:{ hp:70, spd:80, dmg:48, size:19, color:"#4B9CD6", coin:"c2", cAmt:[1,2], tier:1, bonus:"c1", bAmt:[1,2], launcher:true },
   elite:{ hp:260, spd:108, dmg:62, size:28, color:"#C64BD6", coin:"c3", cAmt:[1,2], tier:2, bonus:"c2", bAmt:[1,2] },
+  /* v0.18 — FORJA AMBULANTE (fase 6+): tanque lento com aura de calor.
+     Dentro do raio, a arma do jogador esquenta mais rápido e esfria menos.
+     Ao morrer deixa uma poça de calor no chão. */
+  forge:{ hp:420, spd:70, dmg:56, size:30, color:"#FF7A1C", coin:"c3", cAmt:[2,3], tier:2, bonus:"c2", bAmt:[1,2], forge:true, auraR:190 },
+  /* v0.18 — TECELÃ CORROMPIDA (fase 7+): suporte resistente que cura o
+     aliado ferido mais próximo por um filamento. Alvo prioritário. */
+  weaver:{ hp:340, spd:96, dmg:30, size:22, color:"#8CE04B", coin:"c3", cAmt:[2,3], tier:2, bonus:"c2", bAmt:[1,2], weaver:true, healR:360, healRate:0.10, keepAway:260 },
 };
-function spawnEnemy(){
-  const type=pickEnemyType(run.depth), base=ETYPES[type];
-  const side=Math.floor(Math.random()*4);
-  const x= side===0?-30: side===1?W+30: Math.random()*W;
-  const y= side===2?-30: side===3?H+30: Math.random()*H;
-  const hp=base.hp*phaseHpMul(run.depth);
-  /* v0.4 BUGFIX: o spread de base vinha DEPOIS do hp e sobrescrevia o valor
-     escalado — inimigos nasciam com a barra pela metade. Base primeiro. */
-  run.enemies.push(Object.assign({}, base, { type, x, y, hp, max:hp,
-    spd: base.spd*(1+.03*(run.depth-1)),   // +3%/fase: aperta o kiting circular
-    strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
-    atkT:0, wind:0, flash:0 }));
+/* ---------- v0.19: inimigos corrompidos ----------
+   chance de spawn por faixa de fase; aparência e comportamento distintos. */
+/* v0.20: começa em 3% na fase 1 e sobe +3% por fase (teto de 60% pra sempre
+   sobrar inimigo normal) */
+function corruptChance(d){ return Math.min(.03*d, .60); }
+function corruptionFor(type){
+  const generic=["sustainer","phantom"];
+  let pool;
+  if(type==="runner"||type==="swarm")            pool=["reaper"].concat(generic);
+  else if(type==="shooter"||type==="gunner")     pool=["rifleman","marksman"].concat(generic);
+  else if(type==="bomber")                       pool=["seeder","shrapnel"].concat(generic);
+  else if(type==="brute")                        pool=["rammer","reactor"].concat(generic);
+  else                                           pool=generic;   // elite/launcher/forge/weaver: só genéricos
+  return pool[Math.floor(Math.random()*pool.length)];
 }
+function applyCorruption(e,forced){
+  e.corrupt=true; e.corr=forced||corruptionFor(e.type);
+  e.hp*=1.5; e.max=e.hp; e.size+=2;
+  e.cAmt=[e.cAmt[0]+1,e.cAmt[1]+1];   // dropa mais por ser mais perigoso
+  if(e.corr==="reaper"){ e.spd*=1.14; e.reachM=1.7; e.fastAtk=true; }
+  else if(e.corr==="sustainer"){ e.auraHeal=true; e.auraR=210; }
+  else if(e.corr==="phantom"){ e.blinkT=rnd(.8,1.6); }
+  else if(e.corr==="rammer"){ e.ramT=rnd(2.5,4); }
+}
+function makeEnemy(type,x,y,extra){
+  const base=ETYPES[type], hp=base.hp*phaseHpMul(run.depth);
+  const e=Object.assign({}, base, { type, x, y, hp, max:hp,
+    spd: base.spd*(1+.03*(run.depth-1)),   // +3%/fase: aperta o kiting circular
+    dmg: base.dmg*enemyDmgMul(run.depth),  // v0.17: mais dano nas fases fundas
+    strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
+    atkT:0, wind:0, flash:0 }, extra||{});
+  run.enemies.push(e); return e;
+}
+function edgeSpawn(){ const side=Math.floor(Math.random()*4);
+  return { x: side===0?-30: side===1?W+30: Math.random()*W,
+           y: side===2?-30: side===3?H+30: Math.random()*H }; }
+function spawnEnemy(){
+  const type=pickEnemyType(run.depth);
+  const count = type==="swarm" ? 2+Math.floor(Math.random()*2) : 1;  // enxame vem em grupo
+  for(let k=0;k<count;k++){
+    const p0=edgeSpawn(), e=makeEnemy(type,p0.x,p0.y);
+    if(Math.random()<corruptChance(run.depth)){
+      applyCorruption(e);
+      /* francos-atiradores sempre vêm em par */
+      if(e.corr==="marksman"){ const e2=makeEnemy(e.type,e.x+rnd(-50,50),e.y+rnd(-50,50));
+        applyCorruption(e2,"marksman"); }
+    }
+  }
+}
+/* escolta dos guardiões (v0.19): poucos inimigos leves, para o jogador não
+   poder ignorar a arena e focar só o boss */
+function bossEscortType(d){
+  const pool = d<=3 ? ["runner","shooter","swarm"] : ["runner","shooter","gunner","swarm"];
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function spawnEscort(){ const p0=edgeSpawn(); makeEnemy(bossEscortType(run.depth),p0.x,p0.y); }
 /* guardiões de fim de fase (v0.7): 4 tipos, um novo a cada 2 níveis */
 function spawnBoss(){
   run.bossUp=true;
-  const d=run.depth, hp=Math.round(320*(1+.55*(d-1)));
+  const d=run.depth, hp=Math.round(390*(1+.62*(d-1)));   // v0.19: guardiões mais duros
   const kind=Math.floor((d-1)/2)%4;
   const names=["GUARDI\u00C3O","CUST\u00D3DIO BLINDADO","ENXAMEADOR","ARTILHEIRO ORBITAL"];
   const colors=["#C2483F","#7E8CA0","#B33A7E","#4B9CD6"];
@@ -757,17 +873,14 @@ function spawnBoss(){
   if(kind===2){ b.spd=95; b.size=38; }
   if(kind===3){ b.spd=85; b.size=40; }
   run.enemies.push(b);
+  /* v0.20: escolta inicial \u2014 6 inimigos leves com o guardi\u00e3o */
+  for(let i=0;i<6;i++) spawnEscort();
+  run.bossAddT = rnd(6,9);
   SFX.phase(); toast(names[kind]+" DO N\u00CDVEL "+String(d).padStart(2,"0"));
   if(kind===1) toast("ESCUDO CIN\u00C9TICO \u2014 S\u00D3 O \u00CAMBOLO ROMPE");
 }
 /* lacaios invocados pelo Enxameador */
-function spawnMinionAt(type,x,y){
-  const base=ETYPES[type], hp=base.hp*phaseHpMul(run.depth);
-  run.enemies.push(Object.assign({}, base, { type, x, y, hp, max:hp,
-    spd: base.spd*(1+.03*(run.depth-1)),
-    strafe: Math.random()<.5?1:-1, strafeT: rnd(.8,1.8),
-    atkT:0, wind:0, flash:0, entered:true }));
-}
+function spawnMinionAt(type,x,y){ makeEnemy(type,x,y,{entered:true}); }
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -784,10 +897,13 @@ function ring(x,y,r){ run.rings.push({x,y,r,t:0}); }
 
 function heatFactor(h,st){
   const soft = st? st.overheatSoft : 1;
-  if(h<=60) return 1;
-  const t=(Math.min(h,100)-60)/40;
+  const thr = st? st.heatThresh : 60, cap = st? st.heatCap : 100;
+  if(h<=thr) return 1;
+  const t=(Math.min(h,cap)-thr)/Math.max(1,cap-thr);
   return 1-.55*t*soft;
 }
+/* ponto em que a HUD começa a piscar "quente" (~62% do trecho de penalidade) */
+function heatWarnAt(st){ return st.heatThresh + (st.heatCap-st.heatThresh)*.62; }
 function tryShoot(st,dt){
   const w=WEAPONS[S.equipped], p=run.p, wm=weaponMods(S.equipped);
   const hf=heatFactor(p.heat,st);
@@ -796,7 +912,7 @@ function tryShoot(st,dt){
   if(run.t - p.lastShot < interval) return;
   p.lastShot=run.t; p.lastHeatT=run.t;
   /* recâmara dupla: chance de não gastar calor */
-  if(Math.random()>=st.freeShot) p.heat=Math.min(st.heatCap, p.heat + w.heat*st.heatMul*wm.heat);
+  if(Math.random()>=st.freeShot) p.heat=Math.min(st.heatCap, p.heat + w.heat*st.heatMul*wm.heat*(1+1.9*(run.forgeAura||0)));
   const shots = st.dshot?2:1;
   const pel = w.pellets + wm.pellets;
   const spr = w.spread * wm.spread * st.spreadMul;
@@ -806,18 +922,24 @@ function tryShoot(st,dt){
   if(p.heavyReady){ heavy=true; p.heavyReady=false; run.heavyT=run.t; }
   const bspd=w.speed*st.bulletSpd;
   const baseAng=Math.atan2(mouse.y-p.y, mouse.x-p.x);
+  const homing=hasAb("homing");
+  /* v0.20: o tiro guiado SEMPRE segue o cursor (para focar um inimigo
+     específico) e seu alcance é DOBRADO. Os dois projéteis do projétil duplo
+     saem levemente separados só para não nascerem colados. */
   for(let s=0;s<shots;s++){
+    const dshotOff = shots>1 ? (s?1:-1)*(homing?.14:.05) : 0;
     for(let i=0;i<pel;i++){
-      const a=baseAng + rnd(-spr,spr) + (shots>1? (s?.05:-.05):0);
+      const a=baseAng + rnd(-spr,spr) + dshotOff;
       const dmgF = hf<1 ? (1-.3*(1-hf)/.55) : 1;
       let dmg=w.dmg*wm.dmg*st.dmgMul*depthDmgMul()*dmgF*frenzy, crit=Math.random()<st.critC;
       if(crit) dmg*=st.critD;
       if(heavy) dmg*=3;
+      const life0 = w.life*(bspd>w.speed?1.15:1)*(homing?2:1);
       run.bullets.push({x:p.x,y:p.y,ox:p.x,oy:p.y,falloff:!!w.falloff,
         vx:Math.cos(a)*bspd,vy:Math.sin(a)*bspd, spd:bspd,
-        dmg, crit, heavy, pierce:heavy&&st.heavyPierce?99:w.pierce, life:w.life*(bspd>w.speed?1.15:1), hitset:new Set(),
+        dmg, crit, heavy, pierce:heavy&&st.heavyPierce?99:w.pierce, life:life0, hitset:new Set(),
         fire:hasAb("fire"), acid:hasAb("acid"), shock:hasAb("shock"),
-        homing:hasAb("homing"), bounce:hasAb("bounce")?2:0 });
+        homing, bounce:hasAb("bounce")?2:0 });
     }
   }
   if(heavy){ tone(200,120,.18,"sawtooth",.2); run.shake=Math.min(run.shake+4,9); }
@@ -957,6 +1079,20 @@ function killEnemy(e, fromShard){
   /* bombardeiro: morte por dano = detonação telegrafada (.5s);
      autodetonação = a carga JÁ foi o aviso, explode imediato */
   if(e.bomber) run.hazards.push({x:e.x,y:e.y,t:0,delay:e.selfDet?0:.5,r:95,dmg:e.dmg,done:false});
+  /* v0.19 corrompidos — variações de morte */
+  if(e.corr==="seeder"){   /* SEMEADOR: poça de corrupção persistente (~4s) que fere o jogador */
+    run.cpools.push({x:e.x,y:e.y,t:0,life:4,r:78,dot:Math.round(e.dmg*.55)});
+    burst(e.x,e.y,"#C64BD6",20,240); }
+  if(e.corr==="shrapnel"){ /* FRAGMENTADOR: cospe 6 projéteis radiais ao explodir */
+    for(let k=0;k<6;k++){ const fa=k/6*Math.PI*2;
+      run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(fa)*360,vy:Math.sin(fa)*360,dmg:Math.round(e.dmg*.7),life:2.6}); }
+    burst(e.x,e.y,"#C64BD6",16,260); tone(320,140,.16,"square",.15); }
+  if(e.corr==="reactor"){  /* REATOR INSTÁVEL: explode numa área grande ao morrer */
+    run.hazards.push({x:e.x,y:e.y,t:0,delay:.55,r:165,dmg:Math.round(e.dmg*1.3),done:false});
+    burst(e.x,e.y,"#C64BD6",26,320); }
+  /* v0.18: a forja rompe num jorro de calor — zona telegrafada maior */
+  if(e.forge){ run.hazards.push({x:e.x,y:e.y,t:0,delay:.5,r:135,dmg:Math.round(e.dmg*1.1),done:false});
+    burst(e.x,e.y,"#FF7A1C",24,300); }
   /* guardião: recompensa por tier + cura total + próxima fase */
   if(e.boss){
     const d=run.depth, drop=(kind,a,b)=>{ const n=Math.round(rnd(a,b)*st.pickMul);
@@ -1069,7 +1205,7 @@ function offerUpgradeCards(){
   const avail=UPGRADES.filter(u=>ulv(u.id)<3);
   if(!avail.length) return;   // tudo no máximo
   run.plevel++;
-  const N=Math.min(avail.length, 4+(Math.random()<.5?1:0));  // 4 ou 5 cards
+  const N=Math.min(avail.length, 5);  // sempre 5 cards (limitado ao disponível)
   const pool=avail.slice(), pick=[];
   while(pick.length<N && pool.length){
     const i=Math.floor(Math.random()*pool.length);
@@ -1134,21 +1270,9 @@ function typeLines(el, lines, cb){
   }
   nextLine(); return ctrl;
 }
-function speakLaunch(n, delay=0){
-  setTimeout(() => {
-    try{
-      if(!('speechSynthesis' in window)) return;
-      const u=new SpeechSynthesisUtterance("Sentinel Protocol activated. Deploying Sentinel " + n);
-      u.lang="en-US"; u.rate=0.9; u.pitch=2; u.volume=(muted?0:1);
-      const vs=speechSynthesis.getVoices();
-      const pv=vs.find(v=>/en.?US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
-      if(pv) u.voice=pv;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    }catch(e){}
-  }, delay);
-}
-if('speechSynthesis' in window){ try{ speechSynthesis.getVoices();
-  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }catch(e){} }
+/* v0.16: voz de lançamento desativada — variava muito entre navegadores.
+   Mantido como no-op para preservar as chamadas existentes. */
+function speakLaunch(n, delay=0){ /* voz desativada */ }
 function showBoot(cb, fast=false){
   try{ if(typeof AC!=="undefined" && AC && AC.state==="suspended") AC.resume(); }catch(e){}
   const n=S.runs+1;
@@ -1238,16 +1362,19 @@ function update(dt){
           if(st.dashCoolPurge){ p.heat=Math.max(0,p.heat*.8);
             addText(p.x,p.y-20,"-CALOR","#46E0D4"); } } });
     }
-    /* passo de fase (habilidade de boss): rastro que fere (15% vida máx/s) */
+    /* passo de fase (habilidade de boss): a esquiva que atravessa um inimigo
+       dá 20% da vida máx. dele DE UMA VEZ (uma vez por inimigo por esquiva) */
     if(hasAb("phase")){
-      run.enemies.forEach(e=>{ if(e.dead)return;
-        if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+26){ e.hp-=pctDot(e,0.15)*dt;
+      run.enemies.forEach(e=>{ if(e.dead||e._phased)return;
+        if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+26){ e._phased=true;
+          const dmg=pctDot(e,0.20); e.hp-=dmg; e.flash=.08;
+          addText(e.x+rnd(-8,8), e.y-e.size-6, Math.round(dmg), "#46E0D4");
           if(e.hp<=0) killEnemy(e); } });
       run.trail.push({x:p.x,y:p.y,t:0});
       for(let i=0;i<2;i++) run.parts.push({x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-30,30),vy:rnd(-30,30),life:.4,c:"#46E0D4"});
     }
   } else {
-    run.enemies.forEach(e=>{ if(e._dashed) e._dashed=false; });
+    run.enemies.forEach(e=>{ if(e._dashed) e._dashed=false; if(e._phased) e._phased=false; });
     let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0), dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
     if(dx||dy){ const m=Math.hypot(dx,dy); p.fx=dx/m; p.fy=dy/m;
       p.x+=dx/m*st.spd*dt; p.y+=dy/m*st.spd*dt; }
@@ -1262,8 +1389,17 @@ function update(dt){
   /* recarga de granada por cargas */
   if(S.grenade){ if(p.grenCharges==null) p.grenCharges=grenMax();
     if(p.grenCharges<grenMax() && run.t-p.grenT>grenCd()){ p.grenCharges++; p.grenT=run.t; } }
-  if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*st.coolRate*dt);
-  if(p.heat>85 && Math.random()<dt*3) SFX.warnHot();
+  /* v0.18: aura da FORJA AMBULANTE — quanto mais perto de uma forja viva,
+     mais a arma esquenta e menos ela esfria (0..1, pega a mais forte) */
+  let forgeAura=0;
+  run.enemies.forEach(e=>{ if(e.dead||!e.forge)return;
+    const dd=Math.hypot(e.x-p.x,e.y-p.y);
+    if(dd<e.auraR) forgeAura=Math.max(forgeAura, 1-dd/e.auraR); });
+  run.forgeAura=forgeAura;
+  if(run.t-p.lastHeatT>.35) p.heat=Math.max(0,p.heat-26*st.coolRate*(1-.75*forgeAura)*dt);
+  if(forgeAura>0){ p.heat=Math.min(st.heatCap, p.heat + 20*forgeAura*dt);   // aquecimento passivo na aura
+    if(Math.random()<dt*4) SFX.warnHot(); }
+  if(p.heat>heatWarnAt(st) && Math.random()<dt*3) SFX.warnHot();
   if(mouse.l) tryShoot(st,dt);
   if(mouse.r) tryMelee(st);
   /* drones de escolta (v0.9) */
@@ -1297,9 +1433,26 @@ function update(dt){
     spawnEnemy(); run.spawnPool--; run.spawnT=rnd(.3,.9);
   }
   if(run.spawnPool<=0 && alive===0 && !run.bossUp) spawnBoss();
+  /* v0.19: durante a luta do guardião, repõe poucos inimigos de tempos em
+     tempos (teto baixo) para o jogador não focar só o boss */
+  if(run.bossUp){
+    run.bossAddT=(run.bossAddT||0)-dt;
+    const adds=run.enemies.filter(e=>!e.dead&&!e.boss).length;
+    if(run.bossAddT<=0 && adds < (run.depth>=5?3:2)){ spawnEscort(); run.bossAddT=rnd(5,8); }
+  }
   run.enemies.forEach(e=>{
     if(e.dead) return;
     e.flash=Math.max(0,e.flash-dt);
+    /* FANTASMA (corrompido): pisca curto em vez de andar reto */
+    if(e.corr==="phantom" && !e.boss){
+      e.blinkT-=dt;
+      if(e.blinkT<=0){ e.blinkT=rnd(1,1.8);
+        burst(e.x,e.y,"#C64BD6",10,200); tone(680,240,.1,"sine",.12);
+        const ba=Math.random()*Math.PI*2, br=rnd(150,240);
+        e.x=Math.max(e.size,Math.min(W-e.size, p.x+Math.cos(ba)*br));
+        e.y=Math.max(e.size,Math.min(H-e.size, p.y+Math.sin(ba)*br));
+        burst(e.x,e.y,"#C64BD6",10,200); }
+    }
     const d=dist(e,p), a=Math.atan2(p.y-e.y,p.x-e.x);
     if(e.boss){
       e.atkT+=dt; e.atk2+=dt;
@@ -1401,25 +1554,80 @@ function update(dt){
       }
     }
     else if(e.ranged){
-      if(d>360) { e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
-      else if(d<230){ e.x-=Math.cos(a)*e.spd*.8*dt; e.y-=Math.sin(a)*e.spd*.8*dt; }
-      else{ /* v0.5: strafe lateral — nunca fica parado */
-        e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(.8,1.8); }
-        e.x+=Math.cos(a+Math.PI/2)*e.spd*.65*e.strafe*dt;
-        e.y+=Math.sin(a+Math.PI/2)*e.spd*.65*e.strafe*dt; }
+      const aiming = (e.corr==="marksman" && e.aim>0);
+      if(!aiming){   // franco-atirador fica parado enquanto mira
+        if(d>360) { e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+        else if(d<230){ e.x-=Math.cos(a)*e.spd*.8*dt; e.y-=Math.sin(a)*e.spd*.8*dt; }
+        else{ /* v0.5: strafe lateral — nunca fica parado */
+          e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(.8,1.8); }
+          e.x+=Math.cos(a+Math.PI/2)*e.spd*.65*e.strafe*dt;
+          e.y+=Math.sin(a+Math.PI/2)*e.spd*.65*e.strafe*dt; }
+      }
       e.atkT+=dt;
-      if(e.atkT>1.35){ e.wind+=dt;
-        if(e.wind>.4){ e.wind=0; e.atkT=0;
-          run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,dmg:e.dmg,life:2.4});
-          tone(340,180,.12,"square",.12); } }
-    } else {
-      /* v0.4: melee ainda mais frequente (windup .30, recuperação .40) */
+      if(e.corr==="marksman"){
+        /* FRANCO-ATIRADOR: a mira SEGUE o jogador durante o telegrafe e só TRAVA
+           nos últimos ~0,15s — obriga a esquivar no momento certo. Tiro forte e rápido. */
+        if(e.aim>0){ e.aim+=dt;
+          if(e.aim<.65) e.aimFix=a;               // acompanha o jogador
+          if(e.aim>.8){ e.aim=0; e.atkT=0;
+            run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(e.aimFix)*1120,vy:Math.sin(e.aimFix)*1120,
+              dmg:Math.round(e.dmg*1.6),life:2.4,big:true});
+            tone(1300,240,.14,"sawtooth",.2); noise(.12,.15,4000,400); } }
+        else if(e.atkT>1.9){ e.atkT=0; e.aim=.001; e.aimFix=a; SFX.hover(); }
+      }
+      else if(e.corr==="rifleman"){
+        /* FUZILEIRO: rajada de 3 em leque */
+        if(e.atkT>1.6){ e.wind+=dt;
+          if(e.wind>.4){ e.wind=0; e.atkT=0;
+            for(let k=-1;k<=1;k++){ const fa=a+k*.22;
+              run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(fa)*410,vy:Math.sin(fa)*410,dmg:e.dmg,life:2.4}); }
+            tone(300,160,.14,"square",.14); } }
+      }
+      else {
+        if(e.atkT>1.35){ e.wind+=dt;
+          if(e.wind>.4){ e.wind=0; e.atkT=0;
+            run.ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,dmg:e.dmg,life:2.4});
+            tone(340,180,.12,"square",.12); } }
+      }
+    }
+    else if(e.weaver){
+      /* TECELÃ CORROMPIDA: mantém distância e cura o aliado ferido mais próximo */
+      if(d<e.keepAway){ e.x-=Math.cos(a)*e.spd*dt; e.y-=Math.sin(a)*e.spd*dt; }
+      else if(d>e.keepAway+140){ e.x+=Math.cos(a)*e.spd*.5*dt; e.y+=Math.sin(a)*e.spd*.5*dt; }
+      else{ e.strafeT-=dt; if(e.strafeT<=0){ e.strafe*=-1; e.strafeT=rnd(.8,1.8); }
+        e.x+=Math.cos(a+Math.PI/2)*e.spd*.6*e.strafe*dt;
+        e.y+=Math.sin(a+Math.PI/2)*e.spd*.6*e.strafe*dt; }
+      let tgt=null,bd=e.healR;
+      run.enemies.forEach(o=>{ if(o.dead||o===e||o.boss||o.weaver||o.hp>=o.max)return;
+        const od=Math.hypot(o.x-e.x,o.y-e.y); if(od<bd){bd=od;tgt=o;} });
+      e.healTarget=tgt;
+      if(tgt){ tgt.hp=Math.min(tgt.max, tgt.hp + tgt.max*e.healRate*dt);
+        if(Math.random()<dt*10) run.parts.push({x:tgt.x+rnd(-8,8),y:tgt.y+rnd(-8,8),vx:0,vy:-24,life:.45,c:"#8CE04B"}); }
+    }
+    else if(e.corr==="rammer"){
+      /* ARÍETE (brute corrompido): investida telegrafada periódica */
+      if(e.charging>0){ e.charging-=dt; e.x+=e.cdx*490*dt; e.y+=e.cdy*490*dt;
+        if(dist(e,p)<e.size+28){ damagePlayer(e.dmg,e); e.charging=0; e.atkT=run.t; } }
+      else if(e.wind>0){ e.wind+=dt;   // e.wind>0 aqui = telegrafe da investida
+        if(e.wind>.55){ e.wind=0; e.cdx=Math.cos(a); e.cdy=Math.sin(a); e.charging=.42;
+          noise(.2,.3,3000,400); } }
+      else{
+        e.ramT-=dt;
+        if(e.ramT<=0 && d<440 && d>e.size+40){ e.ramT=rnd(3.5,5.5); e.wind=.001; }
+        else if(d>e.size+34){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+        else if(run.t-e.atkT>.25){ e.atkT=run.t; if(dist(e,p)<e.size+52) damagePlayer(e.dmg,e); }  // v0.20: ataque melee 2x mais rápido
+      }
+    }
+    else {
+      /* melee genérico. v0.20: velocidade dos ataques melee dobrada (windup e
+         recuperação pela metade). CEIFADOR ainda ataca 2x mais rápido que isso. */
+      const reach=e.reachM||1, winMax=e.fastAtk?.075:.15, recov=e.fastAtk?.1:.2;
       if(e.wind>0){ e.wind+=dt;
-        if(e.wind>.3){ e.wind=0; e.atkT=run.t;
-          if(dist(e,p)<e.size+52) damagePlayer(e.dmg,e); } }
+        if(e.wind>winMax){ e.wind=0; e.atkT=run.t;
+          if(dist(e,p)<(e.size+52)*reach) damagePlayer(e.dmg,e); } }
       else{
         if(d>e.size+34){ e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
-        else if(run.t-e.atkT>.4) e.wind=.001;
+        else if(run.t-e.atkT>recov) e.wind=.001;
       }
     }
     /* v0.5: quem já entrou na arena não sai mais dos limites */
@@ -1456,11 +1664,30 @@ function update(dt){
         if(e.hp<=0) killEnemy(e); } });
   });
   run.pools=run.pools.filter(pl=>pl.life>0);
-  // armadura tesla — 15% vida máx/s, raio maior
+  // poças de corrupção (Semeador) — ferem o JOGADOR e negam espaço
+  run.cpools.forEach(cp=>{ cp.t+=dt; cp.life-=dt;
+    if(Math.hypot(p.x-cp.x,p.y-cp.y)<cp.r){
+      p.hp-=cp.dot*dt*st.dmgTaken; p.lastHurtT=run.t; }   // DoT direto (sem i-frames)
+    if(Math.random()<dt*6) run.parts.push({x:cp.x+rnd(-cp.r,cp.r)*.7,y:cp.y+rnd(-cp.r,cp.r)*.7,vx:0,vy:-14,life:.5,c:"#C64BD6"}); });
+  run.cpools=run.cpools.filter(cp=>cp.life>0);
+  // SUSTENTADOR (corrompido) — aura que regenera aliados próximos (alvo prioritário)
+  run.enemies.forEach(e=>{ if(e.dead||!e.auraHeal)return;
+    run.enemies.forEach(o=>{ if(o.dead||o===e||o.boss)return;
+      if(o.hp<o.max && Math.hypot(o.x-e.x,o.y-e.y)<e.auraR){
+        o.hp=Math.min(o.max, o.hp + o.max*.12*dt);   // v0.20: cura dobrada
+        if(Math.random()<dt*3) run.parts.push({x:o.x+rnd(-6,6),y:o.y+rnd(-6,6),vx:0,vy:-18,life:.4,c:"#8CE04B"}); } }); });
+  // armadura tesla — descarga de 20% da vida máx. DE UMA VEZ ao encostar;
+  // só descarrega de novo se o inimigo se separar e tocar novamente (histerese)
   if(hasAb("tesla")){
     run.enemies.forEach(e=>{ if(e.dead)return;
-      if(Math.hypot(e.x-p.x,e.y-p.y)<e.size+40){ e.hp-=pctDot(e,0.15)*dt;
-        if(Math.random()<dt*6) run.parts.push({x:(e.x+p.x)/2,y:(e.y+p.y)/2,vx:0,vy:0,life:.15,c:"#4BC8E0"});
+      const d=Math.hypot(e.x-p.x,e.y-p.y);
+      if(d>e.size+52){ e._tesla=false; return; }      // se afastou, rearma
+      if(d<e.size+40 && !e._tesla){                    // toque novo → descarga
+        e._tesla=true;
+        const dmg=pctDot(e,0.20); e.hp-=dmg; e.flash=.1;
+        addText(e.x+rnd(-8,8), e.y-e.size-6, Math.round(dmg), "#4BC8E0");
+        tone(1400,700,.06,"sawtooth",.1);
+        for(let i=0;i<5;i++) run.parts.push({x:(e.x+p.x)/2,y:(e.y+p.y)/2,vx:rnd(-40,40),vy:rnd(-40,40),life:.2,c:"#4BC8E0"});
         if(e.hp<=0) killEnemy(e); } });
   }
   // orbes de cura (colheita)
@@ -1473,7 +1700,7 @@ function update(dt){
   // arcos elétricos (visual)
   run.arcs.forEach(ar=>ar.t+=dt); run.arcs=run.arcs.filter(ar=>ar.t<.12);
   run.bullets.forEach(b=>{
-    /* tiro guiado: curva em direção ao mouse */
+    /* tiro guiado: curva SEMPRE em direção ao cursor (foco manual do jogador) */
     if(b.homing){
       const ta=Math.atan2(mouse.y-b.y,mouse.x-b.x);
       let ca=Math.atan2(b.vy,b.vx), da=ta-ca;
@@ -1599,6 +1826,13 @@ function render(){
     cx.strokeStyle=`rgba(140,224,75,${.4*Math.min(pl.life/5,1)})`; cx.lineWidth=1.5;
     cx.beginPath(); cx.arc(pl.x,pl.y,pl.r,0,7); cx.stroke();
   });
+  /* poças de corrupção (Semeador) — ferem o jogador */
+  run.cpools.forEach(cp=>{
+    cx.fillStyle=`rgba(198,75,214,${.14+.12*Math.sin(run.t*5+cp.x)})`;
+    cx.beginPath(); cx.arc(cp.x,cp.y,cp.r,0,7); cx.fill();
+    cx.strokeStyle=`rgba(140,224,75,${.5*Math.min(cp.life/4,1)})`; cx.lineWidth=2; cx.setLineDash([5,5]);
+    cx.beginPath(); cx.arc(cp.x,cp.y,cp.r,0,7); cx.stroke(); cx.setLineDash([]);
+  });
   /* trilha do passo de fase */
   run.trail.forEach(tr=>{ tr.t+=1/60; const k=1-tr.t/.5;
     if(k>0){ cx.strokeStyle=`rgba(70,224,212,${.6*k})`; cx.lineWidth=18*k;
@@ -1621,6 +1855,28 @@ function render(){
     else cx.fillRect(-s,-s,s*2,s*2);
     cx.restore();
   });
+  /* v0.18: auras da forja e filamentos de cura das tecelãs (sob os inimigos) */
+  run.enemies.forEach(e=>{ if(e.dead)return;
+    if(e.forge){ const pulse=.10+.05*Math.sin(run.t*4);
+      cx.save(); cx.fillStyle=`rgba(255,122,28,${pulse})`;
+      cx.beginPath(); cx.arc(e.x,e.y,e.auraR,0,7); cx.fill();
+      cx.strokeStyle=`rgba(255,122,28,${.25+.15*Math.sin(run.t*4)})`; cx.lineWidth=2;
+      cx.beginPath(); cx.arc(e.x,e.y,e.auraR,0,7); cx.stroke(); cx.restore(); }
+    if(e.weaver && e.healTarget && !e.healTarget.dead){
+      cx.save(); cx.strokeStyle=`rgba(140,224,75,${.5+.3*Math.sin(run.t*10)})`; cx.lineWidth=2.5;
+      cx.beginPath(); cx.moveTo(e.x,e.y);
+      const mx=(e.x+e.healTarget.x)/2+rnd(-10,10), my=(e.y+e.healTarget.y)/2+rnd(-10,10);
+      cx.lineTo(mx,my); cx.lineTo(e.healTarget.x,e.healTarget.y); cx.stroke(); cx.restore(); }
+    if(e.auraHeal){   /* aura do Sustentador */
+      cx.save(); cx.strokeStyle=`rgba(140,224,75,${.2+.12*Math.sin(run.t*4)})`; cx.lineWidth=2;
+      cx.beginPath(); cx.arc(e.x,e.y,e.auraR,0,7); cx.stroke();
+      cx.fillStyle=`rgba(140,224,75,.05)`; cx.beginPath(); cx.arc(e.x,e.y,e.auraR,0,7); cx.fill(); cx.restore(); }
+    if(e.corr==="marksman" && e.aim>0){   /* linha-laser do Franco-atirador */
+      const k=Math.min(e.aim/.8,1);
+      cx.save(); cx.strokeStyle=`rgba(232,67,74,${.3+.6*k})`; cx.lineWidth=1+2*k;
+      cx.beginPath(); cx.moveTo(e.x,e.y);
+      cx.lineTo(e.x+Math.cos(e.aimFix)*1400, e.y+Math.sin(e.aimFix)*1400); cx.stroke(); cx.restore(); }
+  });
   run.enemies.forEach(e=>{
     cx.save(); cx.translate(e.x,e.y);
     cx.shadowColor=e.color; cx.shadowBlur=e.boss?18:10;   /* glow */
@@ -1642,6 +1898,16 @@ function render(){
     else if(e.ranged){ cx.rotate(Math.PI/4); cx.fillRect(-e.size*.9,-e.size*.9,e.size*1.8,e.size*1.8); }
     else cx.fillRect(-e.size,-e.size,e.size*2,e.size*2);
     cx.restore();
+    /* v0.19: marca de CORROMPIDO — halo pulsante roxo/verde + núcleo */
+    if(e.corrupt){
+      const pl=e.size+7+Math.sin(run.t*6+e.x)*2;
+      cx.save(); cx.strokeStyle=`rgba(198,75,214,${.55+.25*Math.sin(run.t*6)})`; cx.lineWidth=2;
+      cx.beginPath(); cx.arc(e.x,e.y,pl,0,7); cx.stroke();
+      cx.strokeStyle=`rgba(140,224,75,.4)`; cx.lineWidth=1;
+      cx.beginPath(); cx.arc(e.x,e.y,pl+3,0,7); cx.stroke();
+      cx.fillStyle=`rgba(198,75,214,${.5+.3*Math.sin(run.t*8)})`;
+      cx.beginPath(); cx.arc(e.x,e.y,3,0,7); cx.fill(); cx.restore();
+    }
     if(e.hp<e.max){ const bw=e.boss?70:16, bh=e.boss?6:4;
       cx.fillStyle="#0a0e11"; cx.fillRect(e.x-bw,e.y-e.size-12,bw*2,bh);
       cx.fillStyle=e.color; cx.fillRect(e.x-bw,e.y-e.size-12,bw*2*(e.hp/e.max),bh); }
@@ -1677,8 +1943,10 @@ function render(){
   run.orbs.forEach(o=>{ cx.save(); cx.shadowColor="#8CE04B"; cx.shadowBlur=10;
     cx.fillStyle="#8CE04B"; cx.beginPath();
     cx.arc(o.x,o.y,5+Math.sin(run.t*6)*1.5,0,7); cx.fill(); cx.restore(); });
-  run.ebullets.forEach(b=>{ cx.save(); cx.shadowColor="#E8434A"; cx.shadowBlur=8;
-    cx.fillStyle="#E8434A"; cx.beginPath(); cx.arc(b.x,b.y,5,0,7); cx.fill(); cx.restore(); });
+  run.ebullets.forEach(b=>{ cx.save();
+    const bc=b.big?"#FF4BA0":"#E8434A", br=b.big?8:5;
+    cx.shadowColor=bc; cx.shadowBlur=b.big?14:8;
+    cx.fillStyle=bc; cx.beginPath(); cx.arc(b.x,b.y,br,0,7); cx.fill(); cx.restore(); });
   /* mísseis (interceptáveis) */
   run.missiles.forEach(m=>{
     cx.save(); cx.translate(m.x,m.y); cx.rotate(m.a);
@@ -1758,10 +2026,12 @@ function hud(){
   const st=stats(), p=run.p;
   $("hp-bar").firstElementChild.style.transform=`scaleX(${Math.max(p.hp,0)/st.maxHp})`;
   $("heat-bar").firstElementChild.style.transform=`scaleX(${Math.min(p.heat/st.heatCap,1)})`;
+  /* posiciona a marca amarela do limiar conforme a melhoria C\u00E2mara Ampla */
+  $("heat-bar").style.setProperty("--warn-at", (st.heatThresh/st.heatCap*100)+"%");
   const ht=$("heat-txt"), hf=heatFactor(p.heat,st);
   ht.textContent = hf<1 ? `CALOR ${Math.round(p.heat)}% \u2014 EFICI\u00CANCIA ${Math.round(hf*100)}%`
                         : `CALOR ${Math.round(p.heat)}%`;
-  ht.classList.toggle("hot",p.heat>85);
+  ht.classList.toggle("hot",p.heat>heatWarnAt(st));
   /* barra de progresso da fase */
   const quota=phaseQuota(run.depth), pb=$("phase-bar"), pl=$("phase-label");
   if(run.bossUp){
@@ -1807,17 +2077,17 @@ function openMeta(){
     `<div>PROFUNDIDADE<b>${run.depth}</b></div>`+
     `<div>RECORDE<b>${S.bestDepth}</b></div>`+
     `<div>ABATES<b>${run.kills}</b></div>`+
-    `<div>SUCATA GANHA<b>+${run.earned.scrap}</b></div>`;
+    `<div>METAL GANHO<b>+${run.earned.scrap}</b></div>`;
   renderWallet(); renderTrees(); renderArsenal(); renderStats(); updateArsBadge();
 }
 function renderWallet(){
   $("wallet").innerHTML =
-    `<span><span class="coin c1"></span>SUCATA DE SENTINELA <b>${S.c1}</b> <i style="color:var(--steel-dim)">(+${run.earned.c1||0})</i></span>`+
+    `<span><span class="coin c1"></span>SUCATA <b>${S.c1}</b> <i style="color:var(--steel-dim)">(+${run.earned.c1||0})</i></span>`+
     `<span><span class="coin c2"></span>COMPONENTES <b>${S.c2}</b> <i style="color:var(--steel-dim)">(+${run.earned.c2||0})</i></span>`+
     (S.seenC3?`<span><span class="coin c3"></span>N\u00DACLEOS <b>${S.c3}</b></span>`:"")+
-    `<span><span class="coin cs"></span>SUCATA BRUTA <b>${S.scrap}</b> <i style="color:var(--steel-dim)">(compra armas)</i></span>`;
+    `<span><span class="coin cs"></span>METAL <b>${S.scrap}</b> <i style="color:var(--steel-dim)">(compra armas)</i></span>`;
 }
-const COIN_NAME={c1:"sucata",c2:"componentes",c3:"n\u00FAcleos",scrap:"sucata bruta"};
+const COIN_NAME={c1:"sucata",c2:"componentes",c3:"n\u00FAcleos",scrap:"metal"};
 function makeHoldUnlock(ti){
   const hb=document.createElement("div"); hb.className="hold-btn";
   hb.innerHTML=`<i></i><span>SEGURE PARA SINTETIZAR: ${TREES[ti].name}</span>`;
@@ -1913,7 +2183,7 @@ function renderArsenal(){
     const b=owned
       ? (eq ? buyBtn("EM USO",false,null)
             : buyBtn("EQUIPAR",true,()=>{ S.equipped=id; persist(); SFX.buy(); renderArsenal(); renderStats(); }))
-      : buyBtn(`${w.cost} sucata bruta`, S.scrap>=w.cost, ()=>{
+      : buyBtn(`${w.cost} metal`, S.scrap>=w.cost, ()=>{
           if(S.scrap<w.cost){SFX.deny();return;}
           S.scrap-=w.cost; S.weapons.push(id); S.equipped=id; persist(); SFX.buy();
           renderWallet(); renderArsenal(); renderStats(); });
@@ -1937,7 +2207,7 @@ function renderArsenal(){
         const el=document.createElement("div"); el.className="node";
         el.innerHTML=`<div><div class="n-name">${u.n}</div><div class="n-desc">${u.d}</div></div>
           <div class="n-lv">${cur}/${u.max}</div>`;
-        el.appendChild(buyBtn(maxed?"M\u00C1X":`${cost} sucata`, can, ()=>{
+        el.appendChild(buyBtn(maxed?"M\u00C1X":`${cost} metal`, can, ()=>{
           if(S.scrap<cost){SFX.deny();return;}
           S.scrap-=cost; S.nodes[u.id]=cur+1; persist(); SFX.buy();
           renderWallet(); renderArsenal(); renderStats(); }));
@@ -1960,7 +2230,7 @@ function renderArsenal(){
     `${gExpand?`<span class="caret">${S._openW==="gren"?"\u25BC":"\u25B6"}</span>`:""}</div>`+
     `<div class="w-desc">Consum\u00EDvel de \u00E1rea [Q]. Resposta ao cerco quando o \u00EAmbolo \u00E9 arriscado demais.</div></div>`;
   gh.appendChild(S.grenade ? buyBtn("ADQUIRIDA",false,null)
-    : buyBtn(`${GRENADE_COST} sucata bruta`, S.scrap>=GRENADE_COST, ()=>{
+    : buyBtn(`${GRENADE_COST} metal`, S.scrap>=GRENADE_COST, ()=>{
         if(S.scrap<GRENADE_COST){SFX.deny();return;}
         S.scrap-=GRENADE_COST; S.grenade=true; persist(); SFX.key(); renderWallet(); renderArsenal(); }));
   g.appendChild(gh);
@@ -1978,7 +2248,7 @@ function renderArsenal(){
       const cost=Math.round(u.base*Math.pow(u.mult||1,cur)), can=!maxed && S.scrap>=cost;
       const el=document.createElement("div"); el.className="node";
       el.innerHTML=`<div><div class="n-name">${u.n}</div><div class="n-desc">${u.d}</div></div><div class="n-lv">${cur}/${u.max}</div>`;
-      el.appendChild(buyBtn(maxed?"M\u00C1X":`${cost} sucata`, can, ()=>{
+      el.appendChild(buyBtn(maxed?"M\u00C1X":`${cost} metal`, can, ()=>{
         if(S.scrap<cost){SFX.deny();return;}
         S.scrap-=cost; S.nodes[u.id]=cur+1; persist(); SFX.buy(); renderWallet(); renderArsenal(); renderStats(); }));
       list.appendChild(el); });
@@ -1992,7 +2262,7 @@ function renderArsenal(){
     dh.innerHTML=`<div><div class="w-name">SEGUNDO DRONE ${S.drone2?'<span style="color:var(--teal);font-size:10px">// ACOPLADO</span>':""}</div>
       <div class="w-desc">Mais um drone de escolta em \u00F3rbita. Compartilha os upgrades do Protocolo Auxiliar.</div></div>`;
     dh.appendChild(S.drone2 ? buyBtn("ACOPLADO",false,null)
-      : buyBtn("400 sucata bruta", S.scrap>=400, ()=>{
+      : buyBtn("400 metal", S.scrap>=400, ()=>{
           if(S.scrap<400){SFX.deny();return;}
           S.scrap-=400; S.drone2=true; persist(); SFX.key(); renderWallet(); renderArsenal(); renderStats(); }));
     d2.appendChild(dh); box.appendChild(d2);
