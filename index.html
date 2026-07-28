@@ -890,19 +890,40 @@ const PIST_SIZE   = 42;    /* tamanho desenhado (px) */
 const PIST_DIST   = 20;    /* distância do centro do jogador até a arma, ao longo da mira */
 const PIST_OFFPERP= 8;     /* deslocamento lateral (perpendicular à mira) — “braço” */
 const PIST_FIRE_T = 0.07;  /* tempo (s) mostrando o frame de disparo após atirar */
-const MUZ_FWD     = 62;    /* de onde o tiro sai: distância à frente (ponta do cano) */
-const MUZ_PERP    = 8;     /* de onde o tiro sai: deslocamento lateral (alinhe com a arma) */
+const MUZ_FWD     = 53;    /* padrão: distância à frente (ponta do cano) */
+const MUZ_PERP    = 4;     /* padrão: deslocamento lateral (alinhe com a arma) */
+/* ==== DE ONDE O TIRO SAI, POR ARMA ====
+   fwd = distância à frente (ao longo da mira) | perp = deslocamento lateral.
+   Todas começam iguais ao padrão; ajuste cada uma quando ela ganhar seu sprite.
+   Se uma arma não estiver aqui, usa MUZ_FWD/MUZ_PERP. */
+const MUZZLE = {
+  pistol:      { fwd:53, perp:4 },
+  flechette:   { fwd:53, perp:4 },
+  wave:        { fwd:53, perp:4 },
+  shotgun:     { fwd:53, perp:4 },
+  plasma:      { fwd:53, perp:4 },
+  splitter:    { fwd:53, perp:4 },
+  smg:         { fwd:53, perp:4 },
+  sniper:      { fwd:53, perp:4 },   /* lança ferroviária */
+  gauss:       { fwd:66, perp:4 },   /* canhão gauss */
+  ion:         { fwd:68, perp:4 },   /* feixe de íons */
+  flak:        { fwd:53, perp:4 },
+  reactor:     { fwd:53, perp:4 },
+  singularity: { fwd:53, perp:4 },
+};
 /* ==== HITBOX (debug) — caixa vermelha sobre o jogador ==== */
 const HB_SHOW     = false;  /* mostrar/ocultar a hitbox */
 const HB_W        = 42;    /* largura (px) */
 const HB_H        = 54;    /* altura (px) */
 const HB_OX       = 0;     /* offset horizontal (px) */
 const HB_OY       = 4;     /* offset vertical (px) */
-/* posição da ponta do cano no mundo, dado o ângulo de mira */
-function muzzlePos(ang){
+/* posição da ponta do cano no mundo, dado o ângulo de mira e a arma (id).
+   Se id for omitido, usa a arma equipada. */
+function muzzlePos(ang, id){
   const p=run.p, cos=Math.cos(ang), sin=Math.sin(ang);
-  const perp=(Math.abs(ang)>Math.PI/2 ? -1 : 1)*MUZ_PERP;   /* acompanha o espelhamento da arma */
-  return { x:p.x + cos*MUZ_FWD - sin*perp, y:p.y + sin*MUZ_FWD + cos*perp };
+  const m=MUZZLE[id||curWid()] || {fwd:MUZ_FWD, perp:MUZ_PERP};
+  const perp=(Math.abs(ang)>Math.PI/2 ? -1 : 1)*m.perp;   /* acompanha o espelhamento da arma */
+  return { x:p.x + cos*m.fwd - sin*perp, y:p.y + sin*m.fwd + cos*perp };
 }
 /* colisão com a hitbox retangular do jogador (AABB vs círculo de raio pad) */
 function hitPlayerBox(x,y,pad=0){
@@ -1246,7 +1267,7 @@ function tryShoot(st,dt,wobj,w){
   const dmgF=(w.mech==="heatscale")?1:(hf<1?(1-.3*(1-hf)/.55):1);
   let heavy=false; if(p.heavyReady){ heavy=true; p.heavyReady=false; run.heavyT=run.t; }
   const bspd=w.speed*st.bulletSpd, baseAng=Math.atan2(mouse.y-p.y,mouse.x-p.x), homing=hasAb("homing");
-  const mz=muzzlePos(baseAng);   /* tiro sai da ponta do cano */
+  const mz=muzzlePos(baseAng, wobj.id);   /* tiro sai da ponta do cano */
   const baseD=shotBaseDmg(st,wobj,w), mult=shotBaseDmg(st,wobj,w,1);  /* mult = cadeia de multiplicadores (para AoE/frag/DoT) */
   for(let s=0;s<shots;s++){
     const dshotOff=shots>1?(s?1:-1)*(homing?.14:.05):0;
@@ -1300,9 +1321,9 @@ function tryRail(st,wobj,w){
   p.lastShot=run.t; p.lastHeatT=run.t;
   if(Math.random()>=st.freeShot) p.heat=Math.min(st.heatCap,p.heat+w.heat*st.heatMul*lm.heat*(1+1.9*(run.forgeAura||0)));
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x), dmgF=hf<1?(1-.3*(1-hf)/.55):1;
-  const rd=shotBaseDmg(st,wobj,w)*dmgF;
-  hitscanLine(p.x,p.y,ang,rd, 99, "#4BB4E8", .12);
-  if(st.dshot) hitscanLine(p.x,p.y,ang+.035,rd, 99, "#4BB4E8", .12);  /* projétil duplo: 2ª linha */
+  const rd=shotBaseDmg(st,wobj,w)*dmgF, mz=muzzlePos(ang, wobj.id);
+  hitscanLine(mz.x,mz.y,ang,rd, 99, "#4BB4E8", .12);
+  if(st.dshot) hitscanLine(mz.x,mz.y,ang+.035,rd, 99, "#4BB4E8", .12);  /* projétil duplo: 2ª linha */
   SFX.shoot("sniper"); run.shake=Math.min(run.shake+3,8);
 }
 /* dano ao longo de uma linha (perfura por distância) + visual em run.plines */
@@ -1329,17 +1350,17 @@ function handleCharge(st,dt,wobj,w){
     p.lastShot=run.t; p.lastHeatT=run.t;
     const lm=wLevelMul(wobj.lvl);
     p.heat=Math.min(st.heatCap,p.heat+(w.heatMin+(w.heatMax-w.heatMin)*k)*st.heatMul*lm.heat);
-    const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+    const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x), mz=muzzlePos(ang, wobj.id);
     const dmgF=heatFactor(p.heat,st)<1?.85:1;
     const base=shotBaseDmg(st,wobj,w, w.dmgMin+(w.dmgMax-w.dmgMin)*k)*dmgF;
     let dmg=base, crit=Math.random()<st.critC; if(crit)dmg*=st.critD;
     const bspd=w.speed*st.bulletSpd;
     const shots=st.dshot?2:1;   /* v0.26: projétil duplo dispara 2 bolas de carga */
     for(let s=0;s<shots;s++){ const off=shots>1?(s?1:-1)*.05:0;
-      run.bullets.push(addAbilFx({x:p.x,y:p.y,ox:p.x,oy:p.y,
+      run.bullets.push(addAbilFx({x:mz.x,y:mz.y,ox:mz.x,oy:mz.y,
         vx:Math.cos(ang+off)*bspd,vy:Math.sin(ang+off)*bspd,spd:bspd,
         dmg, crit, heavy:k>=1, pierce:99, life:w.life, hitset:new Set(), gauss:true, chargeK:k})); }
-    burst(p.x+Math.cos(ang)*24,p.y+Math.sin(ang)*24,"#4BB4E8",Math.round(6+10*k),200+160*k);
+    burst(mz.x,mz.y,"#4BB4E8",Math.round(6+10*k),200+160*k);
     SFX.shoot("sniper"); run.shake=Math.min(run.shake+2+4*k,10);
     tone(180+500*k,120,.2,"sawtooth",.2);
   }
@@ -1352,18 +1373,18 @@ function handleBeam(st,dt,wobj,w){
   p.lastHeatT=run.t;
   p.heat=Math.min(st.heatCap, p.heat + w.heatPerSec*st.heatMul*lm.heat*dt);
   const hf=heatFactor(p.heat,st);
-  const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
-  const ex=p.x+Math.cos(ang)*w.reach, ey=p.y+Math.sin(ang)*w.reach;
+  const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x), mz=muzzlePos(ang, wobj.id);
+  const ex=mz.x+Math.cos(ang)*w.reach, ey=mz.y+Math.sin(ang)*w.reach;
   const tick=w.dps*st.dmgMul*depthDmgMul()*lm.dmg*(hf<1?.9:1)*(st.dshot?2:1)*dt;  /* projétil duplo dobra o DPS */
   run.enemies.forEach(e=>{ if(e.dead)return;
-    if(segDist(e.x,e.y,p.x,p.y,ex,ey)<e.size+w.width*.5){
+    if(segDist(e.x,e.y,mz.x,mz.y,ex,ey)<e.size+w.width*.5){
       e.hp-=tick; run.dmgDealt+=tick; e.flash=.05;
       if(Math.random()<dt*40) run.parts.push({x:e.x+rnd(-8,8),y:e.y+rnd(-8,8),vx:rnd(-60,60),vy:rnd(-60,60),life:.25,c:"#E6B6FF"});
       if(e.hp<=0) killEnemy(e); } });
-  run.ionBeam={x:p.x,y:p.y,x2:ex,y2:ey,width:w.width};
+  run.ionBeam={x:mz.x,y:mz.y,x2:ex,y2:ey,width:w.width};
   /* faíscas ao longo do feixe + zumbido */
   if(Math.random()<dt*30){ const s=rnd(30,w.reach);
-    run.parts.push({x:p.x+Math.cos(ang)*s+rnd(-6,6),y:p.y+Math.sin(ang)*s+rnd(-6,6),vx:rnd(-40,40),vy:rnd(-40,40),life:.3,c:"#C64BD6"}); }
+    run.parts.push({x:mz.x+Math.cos(ang)*s+rnd(-6,6),y:mz.y+Math.sin(ang)*s+rnd(-6,6),vx:rnd(-40,40),vy:rnd(-40,40),life:.3,c:"#C64BD6"}); }
   if(Math.random()<dt*18) SFX.beam();
 }
 function tryMelee(st){
@@ -2736,9 +2757,9 @@ function render(){
     cx.strokeStyle=full?"#8CE0FF":"#4BB4E8"; cx.lineWidth=4; cx.lineCap="round";
     if(full){ cx.shadowColor="#8CE0FF"; cx.shadowBlur=12; }
     cx.beginPath(); cx.arc(p.x,p.y,26,-Math.PI/2,-Math.PI/2+Math.PI*2*k); cx.stroke();
-    const mr=(3+7*k)*(full?1+.15*Math.sin(run.t*20):1);
+    const mr=(3+7*k)*(full?1+.15*Math.sin(run.t*20):1), mz=muzzlePos(aim, "gauss");
     cx.shadowColor="#8CE0FF"; cx.shadowBlur=8+16*k; cx.fillStyle="#8CE0FF";
-    cx.beginPath(); cx.arc(p.x+Math.cos(aim)*24,p.y+Math.sin(aim)*24,mr,0,7); cx.fill();
+    cx.beginPath(); cx.arc(mz.x,mz.y,mr,0,7); cx.fill();
     cx.restore();
   }
   const ang=Math.atan2(mouse.y-p.y,mouse.x-p.x);
