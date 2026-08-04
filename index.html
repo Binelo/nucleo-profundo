@@ -398,6 +398,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--haza
       <div class="dev-col"><div class="dev-h">CONTROLE</div>
         <button class="dev-btn" id="dev-clear">Limpar inimigos</button>
         <button class="dev-btn" id="dev-lvlup">Nível da arma +1</button>
+        <button class="dev-btn" id="dev-pivot">Pivô da arma: OFF</button>
         <button class="dev-btn danger" id="dev-exit">Sair da sala</button>
       </div>
     </div>
@@ -881,15 +882,36 @@ const W=1280, H=720;
 const playerWalkImg=new Image(); playerWalkImg.src="assets/player/Sentinel5.png";
 let playerWalkReady=false; playerWalkImg.onload=()=>{ playerWalkReady=true; };
 const PW_FRAMES=4, PW_SIZE=64, PW_FPS=12;
-/* arma do jogador: 1 linha x 2 colunas, 48x48 (frame 0 = descanso, frame 1 = disparo) */
-const pistolImg=new Image(); pistolImg.src="assets/player/Pistola.png";
-let pistolReady=false; pistolImg.onload=()=>{ pistolReady=true; };
-const PIST_FRAMES=2, PIST_FW=48, PIST_FH=48;
-/* ==== AJUSTE FINO DA ARMA (mexa à vontade) ==== */
-const PIST_SIZE   = 42;    /* tamanho desenhado (px) */
-const PIST_DIST   = 20;    /* distância do centro do jogador até a arma, ao longo da mira */
-const PIST_OFFPERP= 8;     /* deslocamento lateral (perpendicular à mira) — “braço” */
-const PIST_FIRE_T = 0.07;  /* tempo (s) mostrando o frame de disparo após atirar */
+/* ==== SPRITES DE ARMA (1 linha x N colunas) — AJUSTE FINO, MEXA À VONTADE ====
+   src    = caminho do png                | frames = nº de quadros
+   fw/fh  = tamanho de cada quadro no png (recorte)
+   size   = LARGURA desenhada no jogo (px)| sizeY  = ALTURA desenhada (px)
+   dist   = distância à frente do PIVÔ (ao longo da mira)
+   perp   = deslocamento lateral (o “braço”; + desce, - sobe)
+   ---- PIVÔ (centro de rotação da arma) ----
+   pivotX = desloca o pivô na horizontal do jogador (+ = para o lado da mira)
+   pivotY = desloca o pivô na vertical (+ = para baixo; ex.: altura do ombro)
+            O pivô NÃO gira com a mira: é fixo no corpo, só espelha ao virar.
+            0,0 = comportamento antigo (gira no centro do personagem).
+   rot    = inclinação extra do sprite, em GRAUS (+ = cano pra baixo)
+   anim   = "fire"   → quadro 1 por um instante ao atirar (pistola e cia.)
+            "charge" → percorre os quadros UMA vez enquanto segura o botão;
+                       solta/parado volta ao quadro 0 (gauss)                     */
+const WSPRITES = {
+  pistol: { src:"assets/weapons/Pistola.png",  frames:2,  fw:48,  fh:48,
+            size:42, sizeY:42, dist:20, perp:8, pivotX:0, pivotY:0, rot:0, anim:"fire"   },
+  gauss:  { src:"assets/weapons/gauss2.png", frames:10, fw:64, fh:64,
+            size:64, sizeY:64, dist:-8, perp:0, pivotX:-6, pivotY:3, rot:0, anim:"charge" },
+};
+const WSP_FIRE_T = 0.07;   /* tempo (s) mostrando o quadro de disparo (anim "fire") */
+/* mostra o pivô (vermelho) e a boca do cano (amarelo).
+   Liga/desliga pelo botão "Pivô da arma" na Sala do desenvolvedor. */
+let WSP_DEBUG = false;
+/* carrega as imagens uma vez e marca quando estiverem prontas */
+for(const k in WSPRITES){ const s=WSPRITES[k];
+  s.img=new Image(); s.ready=false; s.img.onload=()=>{ s.ready=true; }; s.img.src=s.src; }
+/* arma sem sprite próprio ainda → usa o da pistola */
+function wsprite(id){ return WSPRITES[id] || WSPRITES.pistol; }
 const MUZ_FWD     = 53;    /* padrão: distância à frente (ponta do cano) */
 const MUZ_PERP    = 4;     /* padrão: deslocamento lateral (alinhe com a arma) */
 /* ==== DE ONDE O TIRO SAI, POR ARMA ====
@@ -905,7 +927,7 @@ const MUZZLE = {
   splitter:    { fwd:53, perp:4 },
   smg:         { fwd:53, perp:4 },
   sniper:      { fwd:53, perp:4 },   /* lança ferroviária */
-  gauss:       { fwd:66, perp:4 },   /* canhão gauss */
+  gauss:       { fwd:60, perp:-1 },   /* canhão gauss */
   ion:         { fwd:68, perp:4 },   /* feixe de íons */
   flak:        { fwd:53, perp:4 },
   reactor:     { fwd:53, perp:4 },
@@ -917,13 +939,19 @@ const HB_W        = 42;    /* largura (px) */
 const HB_H        = 54;    /* altura (px) */
 const HB_OX       = 0;     /* offset horizontal (px) */
 const HB_OY       = 4;     /* offset vertical (px) */
+/* pivô da arma no mundo (ponto em volta do qual ela gira) — espelha ao mirar pra esquerda */
+function weaponPivot(ang, id){
+  const p=run.p, sp=wsprite(id||curWid()), face=(Math.abs(ang)>Math.PI/2 ? -1 : 1);
+  return { x:p.x + (sp.pivotX||0)*face, y:p.y + (sp.pivotY||0) };
+}
 /* posição da ponta do cano no mundo, dado o ângulo de mira e a arma (id).
+   Medida a partir do PIVÔ da arma, então o tiro acompanha o sprite.
    Se id for omitido, usa a arma equipada. */
 function muzzlePos(ang, id){
-  const p=run.p, cos=Math.cos(ang), sin=Math.sin(ang);
-  const m=MUZZLE[id||curWid()] || {fwd:MUZ_FWD, perp:MUZ_PERP};
+  const wid=id||curWid(), pv=weaponPivot(ang,wid), cos=Math.cos(ang), sin=Math.sin(ang);
+  const m=MUZZLE[wid] || {fwd:MUZ_FWD, perp:MUZ_PERP};
   const perp=(Math.abs(ang)>Math.PI/2 ? -1 : 1)*m.perp;   /* acompanha o espelhamento da arma */
-  return { x:p.x + cos*m.fwd - sin*perp, y:p.y + sin*m.fwd + cos*perp };
+  return { x:pv.x + cos*m.fwd - sin*perp, y:pv.y + sin*m.fwd + cos*perp };
 }
 /* colisão com a hitbox retangular do jogador (AABB vs círculo de raio pad) */
 function hitPlayerBox(x,y,pad=0){
@@ -2785,16 +2813,56 @@ function render(){
   }
   cx.restore();
   /* ARMA: pivô no centro do jogador, gira seguindo o mouse; a arma fica adiantada
-     (PIST_DIST) ao longo da mira + um leve deslocamento lateral (PIST_OFFPERP),
-     como um braço que vai do centro até a ponta da arma. */
-  if(pistolReady){
-    const aimLeft = Math.abs(ang) > Math.PI/2;   /* mirando pra esquerda */
-    const fr = (run.t - p.lastShot < PIST_FIRE_T) ? Math.min(1,PIST_FRAMES-1) : 0;
-    cx.save(); cx.translate(p.x,p.y); cx.rotate(ang);
-    if(aimLeft) cx.scale(1,-1);                   /* evita a arma de cabeça pra baixo */
-    cx.drawImage(pistolImg, fr*PIST_FW,0,PIST_FW,PIST_FH,
-                 PIST_DIST, PIST_OFFPERP - PIST_SIZE/2, PIST_SIZE, PIST_SIZE);
-    cx.restore();
+     (dist) ao longo da mira + um leve deslocamento lateral (perp), como um braço
+     que vai do centro até a ponta da arma. Quadro conforme o modo de animação. */
+  {
+    const sp = wsprite(curWid());
+    if(sp.ready){
+      const aimLeft = Math.abs(ang) > Math.PI/2;   /* mirando pra esquerda */
+      let fr = 0;
+      if(sp.anim==="charge"){
+        /* arma de carregar: os quadros acompanham a barra de carga — toca a
+           animação UMA vez enquanto segura e trava no último quadro quando cheia;
+           ao soltar (carga = 0) volta sozinha ao quadro 0. */
+        const wc = WEAPONS[curWid()], cmax = (wc&&wc.chargeMax)||1;
+        const k = Math.min((p.charge||0)/cmax, 1);
+        fr = Math.min(sp.frames-1, Math.floor(k*sp.frames));
+      } else {
+        fr = (run.t - p.lastShot < WSP_FIRE_T) ? Math.min(1,sp.frames-1) : 0;
+      }
+      const sw = sp.size, sh = sp.sizeY||sp.size;
+      const pv = weaponPivot(ang, curWid());       /* gira em volta do pivô, não do centro */
+      cx.save(); cx.translate(pv.x,pv.y); cx.rotate(ang + (sp.rot||0)*Math.PI/180);
+      if(aimLeft) cx.scale(1,-1);                  /* evita a arma de cabeça pra baixo */
+      cx.drawImage(sp.img, fr*sp.fw,0,sp.fw,sp.fh, sp.dist, sp.perp - sh/2, sw, sh);
+      cx.restore();
+      if(WSP_DEBUG){                                /* ajuda a calibrar pivô e cano */
+        const mz=muzzlePos(ang);
+        cx.save(); cx.globalAlpha=1; cx.shadowBlur=0;
+        /* PIVÔ — alvo vermelho bem chamativo (mira + anel pulsante) */
+        cx.shadowColor="#FF0033"; cx.shadowBlur=14;
+        cx.fillStyle="#FF0033";
+        cx.beginPath(); cx.arc(pv.x,pv.y,4.5,0,7); cx.fill();
+        cx.shadowBlur=0;
+        cx.strokeStyle="#FFFFFF"; cx.lineWidth=1.5;
+        cx.beginPath(); cx.arc(pv.x,pv.y,4.5,0,7); cx.stroke();
+        cx.strokeStyle="#FF0033"; cx.lineWidth=2;
+        cx.beginPath();
+        cx.moveTo(pv.x-11,pv.y); cx.lineTo(pv.x-6,pv.y);
+        cx.moveTo(pv.x+6,pv.y);  cx.lineTo(pv.x+11,pv.y);
+        cx.moveTo(pv.x,pv.y-11); cx.lineTo(pv.x,pv.y-6);
+        cx.moveTo(pv.x,pv.y+6);  cx.lineTo(pv.x,pv.y+11);
+        cx.stroke();
+        const pr=13+3*Math.sin(run.t*6);
+        cx.globalAlpha=.55; cx.lineWidth=1;
+        cx.beginPath(); cx.arc(pv.x,pv.y,pr,0,7); cx.stroke();
+        cx.globalAlpha=1;
+        /* BOCA DO CANO — amarelo, pra não confundir com o pivô */
+        cx.fillStyle="#FFD400"; cx.strokeStyle="#20160A"; cx.lineWidth=1;
+        cx.beginPath(); cx.arc(mz.x,mz.y,3.5,0,7); cx.fill(); cx.stroke();
+        cx.restore();
+      }
+    }
   }
   /* HITBOX de debug (caixa vermelha transparente sobre o jogador) */
   if(HB_SHOW){
@@ -3250,6 +3318,11 @@ $("btn-dev").onclick=enterDevRoom;
 $("dev-exit").onclick=exitDev;
 $("dev-clear").onclick=()=>{ run.enemies=[]; run.bossUp=false; SFX.deny(); };
 $("dev-lvlup").onclick=()=>{ run.arsenal[run.equipped].lvl++; buildDevPanel(); SFX.key(); };
+/* liga/desliga os marcadores de pivô + boca do cano (calibrar sprites de arma) */
+function syncPivotBtn(){ const b=$("dev-pivot");
+  b.textContent="Pivô da arma: "+(WSP_DEBUG?"ON":"OFF"); b.classList.toggle("on",WSP_DEBUG); }
+$("dev-pivot").onclick=()=>{ WSP_DEBUG=!WSP_DEBUG; syncPivotBtn(); SFX.key(); };
+syncPivotBtn();
 
 requestAnimationFrame(ts=>{ last=ts; requestAnimationFrame(frame); });
 </script>

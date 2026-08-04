@@ -1,13 +1,13 @@
 
 # Documento de Design — Núcleo Profundo · Protocolo de Contenção
 
-> **Versão 0.16 — documento vivo.** A partir desta revisão o documento reflete o **protótipo efetivamente implementado** em `index.html`, não apenas a intenção de design. Decisões travadas: 🔒. Ainda em aberto: ❓.
+> **Versão 0.28 — documento vivo.** O documento reflete o **protótipo efetivamente implementado** em `index.html`, não apenas a intenção de design. Decisões travadas: 🔒. Ainda em aberto: ❓.
 >
-> **O que mudou na v0.16:** a voz de lançamento (síntese de fala) foi **removida** — variava demais entre navegadores. Os cards de melhoria de nível agora aparecem **sempre em 5** (antes era 4 ou 5).
+> **A mudança estrutural mais importante desde a v0.16 (v0.24):** as armas **deixaram de ser compras permanentes**. Agora você começa toda descida só com a Pistola e adquire as demais **por sorteio, dentro da run**, na Sala de Fabricação. O Arsenal da meta virou uma loja de **melhorias permanentes**, não de armas.
 
 ## 1. Conceito em uma frase
 
-Um **run-based incremental de ação 2D top-down**: você faz uma run ativa de combate, morre, gasta o que ganhou em upgrades permanentes, e volta mais forte — descendo cada vez mais fundo por uma megaestrutura industrial corrompida, desbloqueando moedas, árvores de habilidade e regiões novas ao longo do caminho.
+Um **run-based incremental de ação 2D top-down**: você faz uma run ativa de combate, morre, gasta o que ganhou em upgrades permanentes, e volta mais forte — descendo cada vez mais fundo por uma colônia de mineração tomada por um fungo alienígena, desbloqueando moedas, árvores de habilidade e regiões novas ao longo do caminho — até chegar ao Núcleo Fúngico que causou tudo (§16).
 
 **Referências de família:** Increlution, NGU Idle, as zonas de aventura de idle RPGs — mas com uma run *ativa* (mouse + teclado, mira e esquiva), não automática.
 
@@ -28,7 +28,10 @@ O jogo inteiro é dois loops encaixados. **A run é o teste; a meta é o jogo.**
 - **Um único arquivo `index.html`** — HTML + CSS + JavaScript puro, canvas 2D `1280×720`. Sem engine externa, sem build. Resolve o ❓ de engine do documento antigo: **o slice roda em navegador**.
 - **Save automático** em `localStorage` (chave `nucleo-profundo-v1`), com fallback em memória. Reset disponível nas Configurações.
 - **Áudio** sintetizado via WebAudio (osciladores + ruído); volume ajustável, tecla **M** silencia.
-- **Identidade Sentinel:** o jogador é a plataforma SNT-NN (número da run). Telas de terminal digitadas no boot e na morte. *(A locução por síntese de fala foi removida na v0.16.)*
+- **Identidade Sentinel:** o jogador é a plataforma SNT-NN (número da run) — a máquina imune à infecção construída pela corporação (§16). Telas de terminal digitadas no boot e na morte. *(A locução por síntese de fala foi removida na v0.16.)*
+- **Sprites (v0.27–0.28):** o jogador usa spritesheet de caminhada (`assets/player/`) e as armas têm spritesheets próprias (`assets/weapons/`) com pivô, boca de cano e rotação calibráveis por arma (`WSPRITES`). Armas sem sprite ainda caem no da pistola. O disparo nasce **na boca do cano do sprite**, não no centro do jogador.
+- **Sala do desenvolvedor (v0.25):** acessível pelas Configurações. Sem dano, todas as armas, spawn manual de qualquer inimigo, nível de arma +1, marcadores de pivô/cano para calibrar sprites. **Não afeta o save** nem conta como descida.
+- **Relatório de descida (v0.22):** ao morrer, a tela meta mostra duração, dano causado, dano recebido, vida curada, abates, nível alcançado e todos os protocolos (habilidades + melhorias) integrados na run.
 
 ## 4. Gameplay da run (momento a momento)
 
@@ -43,9 +46,12 @@ O jogo inteiro é dois loops encaixados. **A run é o teste; a meta é o jogo.**
 | **Botão esq.** | Atirar |
 | **Botão dir.** | Golpe de êmbolo (melee em raio à frente) |
 | **Espaço** | Esquiva (i-frames + impulso) |
-| **Q** | Granada (se adquirida) |
-| **1–4** | Trocar arma (se possuída) |
+| **Q** | Granada (se adquirida) · descarta a arma sorteada quando os slots estão cheios |
+| **1–4** | Trocar entre as armas coletadas **nesta run** |
+| **E** | Sortear arma na caixa da Sala de Fabricação |
 | **P** | Pausa · **M** som |
+
+Uma **barra de armas** no canto inferior esquerdo mostra os slots ocupados e o nível de cada arma.
 
 **Arena fechada 🔒:** spawns vêm dos quatro lados; o jogador pode ser encurralado de propósito.
 
@@ -63,20 +69,39 @@ O gancho de skill principal. A arma esquenta ao atirar e esfria quando parada.
 
 **Outros resfriamentos:** abate com o nó "Ciclo térmico" resfria; a melhoria de nível "Refrigeração por impacto" tier 3 zera metade do calor atual; recâmara dupla dá chance de disparo sem custo de calor.
 
-## 6. Arsenal — armas (o eixo horizontal)
+## 6. Arsenal — armas (o eixo horizontal, reformulado na v0.24)
 
-Compradas com **sucata**. Nenhuma é a melhor em tudo 🔒.
+**Armas agora são conteúdo de run, não de meta 🔒.** Toda descida começa só com a **PISTOLA DE ARCO**. As outras 12 caem por **sorteio na Sala de Fabricação** e valem só naquela descida.
 
-| Arma | Nome no jogo | Domina | Sofre | Custo |
-|---|---|---|---|---|
-| **Pistola** | PISTOLA DE ARCO | Coringa equilibrado | Sem picos | inicial |
-| **Escopeta** | FRAGMENTADORA | 7 balins, cone largo de perto | Queda de dano à distância (falloff) | 220 sucata |
-| **Metralhadora** | AGULHADOR | Dano contínuo altíssimo | Esquenta muito rápido (hard mode de calor) | 290 sucata |
-| **Sniper** | LANÇA FERROVIÁRIA | Perfura tudo alinhado (pierce) | Fraca contra enxame espalhado | 160 sucata |
+**A Sala de Fabricação:** a cada **2 fases** (profundidades pares), depois do guardião, o jogador entra numa sala segura com uma **caixa** e uma **porta**. Gastar **metal** na caixa (tecla **E**) sorteia uma arma. O **preço dobra a cada compra** dentro da mesma sala (começa em 40) — a decisão é *puxo mais uma ou guardo o metal?*. Dá pra atirar na sala para testar a arma que caiu. Sair pela porta avança a fase.
 
-**Upgrades por arma (sucata):** cada arma comprada vira um menu expansível no Arsenal com 2 upgrades próprios (ex.: pistola → dano/cadência; escopeta → dispersão/nº de balins; agulhador → calor/dano; sniper → dano/cadência).
+**Regras do sorteio:**
 
-**Granada (slot separado, tecla Q) 🔒:** consumível com cargas e recarga, comprada por 220 de sucata. Explosão em área. Upgrades: 2ª carga, +dano, -recarga.
+- **Duplicata sobe o nível** da arma: +12% de dano, +5% de cadência e −4% de calor por nível.
+- Cabem **4 armas** por run; com os slots cheios, a arma sorteada fica pendente e o jogador **troca (2/3/4)** ou **descarta (Q)**.
+- Raridade define o peso no sorteio: comum → incomum → rara → épica → lendária.
+
+| Arma | Mecânica | Identidade | Raridade |
+|---|---|---|---|
+| **PISTOLA DE ARCO** | padrão | Coringa equilibrado — sempre no slot 1 | inicial |
+| **REPETIDOR DE FLECHETAS** | padrão | Rajada de 3 dardos, calor baixo | comum |
+| **DIFUSOR DE ONDAS** | onda | Onda de choque que atravessa e **empurra**; alcance escala com os upgrades de êmbolo | comum |
+| **FRAGMENTADORA** | padrão | 8 balins, cone largo, queda de dano à distância | incomum |
+| **LANÇADOR DE PLASMA** | plasma | Projétil lento que **explode em área** no impacto | incomum |
+| **DIVISOR DE FENDA** | split | A carga se **parte em 3** após percorrer uma distância | incomum |
+| **AGULHADOR** | padrão | Dano contínuo altíssimo — hard mode de calor | rara |
+| **LANÇA FERROVIÁRIA** | railbeam | Descarga **laser instantânea** que perfura tudo alinhado | rara |
+| **CANHÃO GAUSS** | carga | **Segure para carregar**; dano escala com a carga, perfurante | rara |
+| **FEIXE DE ÍONS** | feixe | Laser **contínuo** que derrete — cozinha a arma rápido | épica |
+| **FLAK ESTILHAÇANTE** | flak | **Detona à distância** num leque de 8 fragmentos | épica |
+| **REATOR INSTÁVEL** | heatscale | Dano **aumenta com o calor** (até ~3,6× a 100%) — premia andar na linha vermelha | épica |
+| **LANÇADOR DE SINGULARIDADE** | singularidade | Orbe que **puxa** os inimigos para um ponto por alguns segundos | lendária |
+
+O REATOR INSTÁVEL é a arma-tese do sistema de calor: inverte a regra e transforma o superaquecimento em recurso.
+
+**Arsenal na meta (v0.24):** virou loja de **melhorias permanentes** compradas com metal, que valem sempre que a arma cair na sua mão. Na prática restam a **pistola** (dano/cadência), o **drone** e a **granada** — os upgrades específicos das armas sorteadas foram removidos, já que elas não são mais posse permanente.
+
+**Granada (slot separado, tecla Q) 🔒:** consumível com cargas e recarga, comprada por 220 de metal. Explosão em área. Upgrades: Bandoleira (+1 carga), Carga reforçada (+35% dano/nível), recarga.
 
 ## 7. Inimigos (arquétipos e papéis)
 
@@ -103,7 +128,7 @@ Nove arquétipos implementados, distribuídos por pesos que mudam com a profundi
 
 ### Inimigos corrompidos (v0.19)
 
-Qualquer inimigo normal pode nascer **corrompido** durante o jogo (não é exclusivo de boss). Têm aparência distinta (halo pulsante roxo/verde + núcleo), **+50% de vida**, dropam mais, e ganham um comportamento novo. Chance de spawn (v0.20): **3% na fase 1, +3% por fase**, com teto de 60% para sempre sobrar inimigo normal (ex.: fase 5 = 15%, fase 10 = 30%).
+Qualquer inimigo normal pode nascer **corrompido** durante o jogo (não é exclusivo de boss). Têm aparência distinta (halo pulsante roxo/verde + núcleo), **+50% de vida**, dropam mais, e ganham um comportamento novo. Chance de spawn: **zero na fase 1** (v0.26), depois **3% × profundidade**, com teto de 60% para sempre sobrar inimigo normal (ex.: fase 5 = 15%, fase 10 = 30%).
 
 | Corrupção | Base | Comportamento |
 |---|---|---|
@@ -121,18 +146,24 @@ O Ceifador, Sustentador e Fantasma podem aparecer sobre vários tipos-base; os d
 
 ## 8. Guardiões de fim de fase (bosses)
 
-Cada fase termina num guardião. **4 tipos que rotacionam a cada 2 níveis:**
+Cada fase termina num guardião. **8 tipos (v0.23)**, sorteados por peso e com profundidade mínima — os mais difíceis são raros e só aparecem fundo. O sorteio evita repetir o boss da fase anterior.
 
-| Guardião | Gimmick |
-|---|---|
-| **GUARDIÃO** | Padrão de investida/tiro |
-| **CUSTÓDIO BLINDADO** | Escudo cinético imune a projéteis — **só o êmbolo rompe** |
-| **ENXAMEADOR** | Invoca lacaios |
-| **ARTILHEIRO ORBITAL** | Padrão de tiro em espiral/orbital |
+| Guardião | Gimmick | Entra | Peso |
+|---|---|---|---|
+| **GUARDIÃO** | Investida telegrafada + rajada radial | 1 | 3,0 |
+| **ENXAMEADOR** | Invoca lacaios + zonas telegrafadas | 1 | 2,6 (×0,3 nas fases 1–2) |
+| **CUSTÓDIO BLINDADO** | Escudo cinético imune a projéteis — **só o êmbolo rompe** | 2 | 2,2 |
+| **ARTILHEIRO ORBITAL** | Padrão de tiro orbital | 3 | 2,0 |
+| **URDIDOR DE ESPIRAIS** | Tece 2 braços de espiral giratória + leque mirado | 3 | 1,8 |
+| **NÚCLEO PULSANTE** | Anéis de balas com **uma brecha aleatória** + detonações ao redor | 4 | 1,5 |
+| **ESPECTRO DE FASE** | Teleporta ao redor do jogador; ao surgir solta estrela de balas + laser | 5 | 1,1 |
+| **SEGADOR ÓPTICO** | **Varre a arena com laser giratório** — obriga a esquivar (i-frames atravessam) | 5 | 0,9 |
 
-HP escala com a profundidade (v0.19: **guardiões mais duros**). Ao ser neutralizado: cura total do jogador, drop de moedas por tier, e **oferta de card de habilidade** (ver §11).
+**Vida (v0.23):** `780·(1 + 0,8·(d−1)) + 55·(d−1)²` — o termo quadrático faz o boss pesar cada vez mais nas profundidades. O escudo do Custódio **não soma vida**: 40% do total vira escudo quebrável e 60% vira vida, então ele não fica mais tanque que os outros.
 
-**Escolta do guardião (v0.19, reforçada na v0.21):** o boss não vem mais sozinho. Entram **6 inimigos leves** junto e, durante a luta, a arena é **reabastecida** com poucos inimigos de tempos em tempos. O objetivo é impedir que o jogador ignore a arena e foque só o boss.
+Ao ser neutralizado: cura total do jogador, drop de moedas por tier, e **oferta de card de habilidade** (ver §11). Em profundidade **par**, o guardião é seguido pela **Sala de Fabricação**.
+
+**Escolta do guardião (v0.19, reforçada na v0.21):** o boss não vem sozinho. Entram **6 inimigos leves** junto e, durante a luta, a arena é **reabastecida** periodicamente. O objetivo é impedir que o jogador ignore a arena e foque só o boss.
 
 ## 9. Economia — moedas
 
@@ -140,7 +171,7 @@ Cada moeda é uma **intenção** 🔒 (nomes revisados na v0.19):
 
 | Recurso | Origem | Propósito |
 |---|---|---|
-| **Metal** (scrap) | Mapa + drop ocasional (~32% dos abates) | **Opções** (horizontal): armas, granada e upgrades de arma |
+| **Metal** (scrap) | Mapa + drop ocasional (~32% dos abates) | **Opções** (horizontal): sorteio de armas na Sala de Fabricação (v0.24), granada e melhorias permanentes do Arsenal |
 | **Sucata** (c1) | Inimigos tier 0 | Árvore 1 (custo +25% na v0.19) |
 | **Componentes** (c2) | Inimigos tier 1 (fase 2+) | Árvore 2 + nós avançados da Árvore 1 |
 | **Núcleos** (c3) | Elites tier 2 (fase 4+) | Árvore 3 + gateway da Árvore 2 |
@@ -185,23 +216,31 @@ Visual: os cards de melhoria são sóbrios/teal; os cards de boss são raros (mo
 
 ## 13. Progressão de fases
 
-Descida contínua 🔒. `phaseQuota = 12 + 7·d` inimigos por fase; HP dos inimigos `×(1 + 0,4·(d−1))`; velocidade +3%/fase; e o dano do jogador ganha +10%/fase de profundidade para compensar. **A partir da fase 5, o dano dos inimigos escala +15%/fase além da 4** (`enemyDmgMul`), para manter o aperto letal nas profundidades.
+Descida contínua 🔒. `phaseQuota = 12 + 7·d` inimigos por fase; HP dos inimigos `×(1 + 0,4·(d−1))`; velocidade +3%/fase. **A partir da fase 5, o dano dos inimigos escala +15%/fase além da 4** (`enemyDmgMul`).
+
+**Escala do jogador (v0.25):** o dano base subiu de 120 para 150 (+25%) e passou a escalar **+25% por fase** de profundidade (era +10%). A intenção é que a run *acelere* enquanto desce, em vez de virar uma esponja de bala.
+
+**Ajuda de início (v0.26) 🔒:** as fases 1–3 têm inimigos **enfraquecidos** — dano ×0,60/0,72/0,85 e vida ×0,80/0,90 — e a ajuda **some por completo na fase 4**. Ela não dá nenhum bônus ao jogador; só alivia quem ainda é fraco nas primeiras runs. Quem já é forte varre essas fases de qualquer jeito. Na mesma linha, **não nascem inimigos corrompidos na fase 1**.
 
 | Fase | Composição (pesos) | Marco |
 |---|---|---|
-| 1 | Corredor + Atirador | — |
-| 2 | + Brutamontes/Artilheiro | Componentes (c2) aparecem |
+| 1 | Corredor + Enxame + Atirador | Ajuda de início ativa; sem corrompidos |
+| 2 | + Brutamontes/Artilheiro | Componentes (c2) aparecem · **1ª Sala de Fabricação** |
 | 3 | Brutamontes/Artilheiro/Bombardeiro | Árvore 2 viável |
-| 4 | + Elite + Lançadora | Núcleos (c3) aparecem |
-| 5 | Elite domina, tiers repetem subindo | Árvore 3 |
-| 6 | + Forja Ambulante (aura de calor) | Aperta a gestão de calor |
-| 7+ | + Tecelã Corrompida (cura aliados) + dano dos inimigos escalando | Prioridade de alvo vira decisão |
+| 4 | + Elite + Lançadora | Núcleos (c3) aparecem · fim da ajuda de início · Sala de Fabricação |
+| 5 | Elite domina, dano dos inimigos escalando | Árvore 3 |
+| 6 | + Forja Ambulante (aura de calor) | Aperta a gestão de calor · Sala de Fabricação |
+| 7+ | + Tecelã Corrompida (cura aliados) | Prioridade de alvo vira decisão |
+
+*A Sala de Fabricação abre depois do guardião de toda profundidade **par**.*
 
 ## 14. Persiste vs. reseta
 
 | Persiste | Reseta a cada run |
 |---|---|
-| Nós de árvore, armas/granada e seus upgrades, moedas/sucata acumuladas, árvores desbloqueadas, recordes | Posição/HP, calor, profundidade, inimigos, **habilidades de boss**, **melhorias de nível** |
+| Nós de árvore, granada, melhorias permanentes do Arsenal, moedas/metal acumulados, árvores desbloqueadas, recordes | Posição/HP, calor, profundidade, inimigos, **habilidades de boss**, **melhorias de nível**, **as armas sorteadas e seus níveis** (v0.24) |
+
+A run inteira é descartável — inclusive o loadout de armas. O que fica é o **poder de base** (árvores) e as **melhorias que se aplicam a qualquer arma que caia na sua mão**.
 
 ## 15. Diagrama do fluxo (Mermaid)
 
@@ -220,31 +259,71 @@ flowchart TD
     LvUp --> Combat
     Half -->|Não| Boss{Fim da fase?}
     Boss -->|Guardião derrotado| Card[Card de habilidade raro + cura]
-    Card --> Deeper[Próxima fase, mais fundo]
+    Card --> Even{Profundidade par?}
+    Even -->|Sim| Room[Sala de Fabricação: metal sorteia arma, preço dobra]
+    Room --> Deeper[Próxima fase, mais fundo]
+    Even -->|Não| Deeper
     Deeper --> Combat
     Boss -->|Morreu| Death([Fim da run])
-    Death --> Keep[Mantém o permanente: nunca volta vazio]
+    Death --> Report[Relatório da descida]
+    Report --> Keep[Mantém o permanente: nunca volta vazio]
     Keep --> Meta[Baía de fabricação]
     Meta --> Trees[Árvores: moedas de inimigo = POTÊNCIA]
-    Meta --> Shop[Arsenal: sucata = OPÇÕES]
+    Meta --> Shop[Arsenal: metal = melhorias permanentes]
     Trees --> Start
     Shop --> Start
 ```
 
-## 16. Tema — Complexo industrial corrompido 🔒
+## 16. Lore — a colônia de mineração e o Núcleo Fúngico 🔒
 
-Você é uma unidade de contenção (plataforma Sentinel) descendo por uma megaestrutura industrial que falhou. Máquinas enlouquecidas **e** corrupção orgânica que fica mais densa quanto mais fundo. Máquina+orgânico justifica as duas famílias de inimigo; descer = corrupção mais densa = mais difícil; a arma puxa energia que superaquece (o calor é diegético). Placeholder de arte: formas geométricas estilizadas.
+**A premissa:** uma corporação de mineração ❓*(nome ainda não decidido)* localizou um planeta com um **mineral raro** e enviou equipes **totalmente robóticas** para erguer uma base de extração — sem tripulação humana. A operação correu bem por meses, escavando cada vez mais fundo.
+
+**O que estava lá embaixo:** enterrado nas camadas profundas do planeta havia um **núcleo de fungo alienígena**. A escavação o rompeu, e o fungo — livre pela primeira vez — **infectou os robôs de mineração**. É por isso que a base falhou e é por isso que você desce.
+
+**Por que o jogador existe:** a empresa respondeu construindo uma máquina que o fungo **não consegue infectar** — a plataforma **Sentinela**, o jogador. A missão não é resgatar a base: é **descer até o Núcleo Fúngico e eliminá-lo**. Isso torna o núcleo o **chefe final do jogo** e resolve o ❓ antigo de "chefe de área dedicado ou só profundidade-alvo": **o fundo tem um fim, e ele tem cara.**
+
+### A infecção como escala de dificuldade visual 🔒
+
+A profundidade não muda só os números — muda **quanto do inimigo ainda é robô**. É a régua visual da dificuldade:
+
+| Grau de infecção | Aparência | Quem |
+|---|---|---|
+| **Infectado leve** | Robô de mineração praticamente normal, só com um **pequeno cogumelo alienígena grudado** no chassi | Inimigos padrão das primeiras fases (corredor, atirador, enxame) |
+| **Infectado avançado** | Metade do corpo tomada pelo fungo; a máquina ainda aparece por baixo | Inimigos pesados e de elite das fases fundas (brutamontes, artilheiro, aberração de elite, **Forja Ambulante**) |
+| **Criatura fúngica pura** | **Não é robô** — é o fungo em forma própria, um minion gerado pelo Núcleo | Bombardeiro/explosivos, Tecelã Corrompida |
+
+Essa divisão dá lastro narrativo a mecânicas que já existem: a **Tecelã** cura por filamento porque é tecido fúngico, não engenharia; os **explosivos** se rompem espalhando esporos; e os **inimigos corrompidos** (§7) são a infecção transbordando para além do padrão.
+
+**Forja Ambulante:** não é criatura do fungo — é uma **máquina de refino do mineral**, parte da operação original da base, agora infectada e vagando. A **aura de calor** que ataca sua gestão térmica é o processo de refino ainda rodando sem controle. Isso explica por que ela é lenta, blindada e quente, sem precisar de justificativa fúngica.
+
+*(Descrições individuais de cada inimigo ficam para depois — por enquanto só a Forja está detalhada.)*
+
+**Consequências de design que isso trava:**
+
+- Descer = **menos máquina, mais fungo**. A paleta e a silhueta devem escorregar de metal industrial para orgânico conforme a profundidade.
+- O Sentinela é **imune à infecção, não ao dano** — ele apanha, mas nunca vira inimigo. Isso preserva a fantasia de "a única coisa limpa aqui embaixo".
+- O **calor continua diegético**: a arma puxa energia do próprio reator da plataforma e superaquece.
+- Placeholder de arte atual: sprites do Sentinela e da pistola prontos; o resto ainda em formas geométricas estilizadas.
+
+**Em aberto ❓:** nome da corporação; se o mineral raro tem função mecânica (o **metal** já é a moeda de opções — pode ser ele); se o Núcleo Fúngico é uma luta única ou uma sequência de fases.
 
 ## 17. Roadmap e em aberto
 
-**Vertical slice 🔒** já está implementado e jogável: combate central (mover/atirar/melee/esquiva/calor), 4 armas, granada, 3 árvores com gateways e keystones, guardiões, cards de boss, melhorias de nível, e o loop morte→upgrade→roda de novo.
+**Vertical slice 🔒** implementado e jogável: combate central (mover/atirar/melee/esquiva/calor), **13 armas com mecânicas distintas** + Sala de Fabricação, granada, 3 árvores com gateways e keystones, **8 guardiões**, 10 arquétipos de inimigo + 9 corrupções, cards de boss, melhorias de nível, relatório de descida, sala do desenvolvedor, e o loop morte→upgrade→roda de novo.
 
-**Próximos passos sugeridos:** playtest de balanceamento contínuo; mais arquétipos/guardiões; sistema de itens equipáveis (3 slots — vida/dano/recursos — projetado para suportar efeitos condicionais depois); mais áreas/árvores.
+**Próximos passos sugeridos:** sprites para as armas restantes (hoje só pistola e gauss têm; as demais usam o da pistola); playtest de balanceamento do sorteio (pesos de raridade e curva de preço da caixa); sistema de itens equipáveis (3 slots — vida/dano/recursos — projetado para suportar efeitos condicionais depois); mais áreas/árvores.
 
-**Em aberto ❓:** números finais (só com playtest); efeitos condicionais de itens; quantidade final de áreas/árvores; chefe de fim de área dedicado ou só profundidade-alvo.
+**Em aberto ❓:** números finais (só com playtest); se o preço dobrando na Sala de Fabricação é agressivo demais; se 4 slots de arma é o número certo; efeitos condicionais de itens; quantidade final de áreas/árvores. *(O "chefe de fim de jogo" deixou de ser dúvida: é o **Núcleo Fúngico** — ver §16.)*
 
 ## Histórico de versões (resumo)
 
+- **v0.28** — o disparo nasce na boca do cano do sprite da arma (offset correto).
+- **v0.27** — sprites: spritesheet de caminhada do Sentinela e sprite da pistola; sistema `WSPRITES` com pivô/cano/rotação calibráveis por arma.
+- **v0.26** — ajuda de início (inimigos das fases 1–3 enfraquecidos, some na 4); sem corrompidos na fase 1; alcance do Difusor de Ondas escala com o êmbolo e o projétil duplo dobra o dano da onda; upgrades de cadência aceleram o carregamento do Gauss; drops do boss recolhidos antes de entrar na sala; fantasma translúcido; tiro do jogador redondo.
+- **v0.25** — **Sala do Desenvolvedor** (sem dano, todas as armas, spawn manual, marcadores de pivô); dano do jogador +25% de base e escalando +25%/fase (era +10%); Urdidor com menos balas; brecha do Núcleo Pulsante em direção aleatória; zumbido de feixe contínuo.
+- **v0.24** — **reforma das armas:** 13 armas com mecânicas próprias (plasma, divisor, flak, feixe, carga, heatscale, onda, railbeam, singularidade); armas viram loot de run sorteado na **Sala de Fabricação** a cada 2 fases (preço dobra); duplicata sobe o nível; 4 slots com troca 1–4; barra de armas na HUD; Arsenal da meta vira loja de melhorias permanentes.
+- **v0.23** — 8 guardiões sorteados por peso e profundidade mínima (Urdidor de Espirais, Núcleo Pulsante, Espectro de Fase, Segador Óptico); vida de boss muito maior com termo quadrático; lasers de boss com telegrafe e varredura.
+- **v0.22** — relatório detalhado da descida (duração, dano causado/recebido, cura, abates, nível, protocolos integrados); menu de contexto do navegador desativado.
 - **v0.21** — franco-atirador mira o jogador e trava só no fim (bala mais rápida, sempre em par); guardião com 6 de escolta; tiro guiado volta a seguir o cursor e dobra o alcance; forja ambulante esquenta bem mais.
 - **v0.20** — Baia de acoplagem custa 120 núcleos; enxame mais rápido que o jogador e com mais vida; fantasma teleporta ~1s; ataques melee inimigos 2× mais rápidos; cura do Sustentador dobrada (12%/s); chance de corrompido 3% na fase 1 +3%/fase (teto 60%).
 - **v0.19** — moedas renomeadas (c1 → sucata, custo +25%; scrap → metal); guardiões mais duros com escolta e reposição durante a luta; enxame (variedade de melee); sistema de inimigos corrompidos (9 arquétipos, chance de spawn 2/6/8/10%).
