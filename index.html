@@ -579,7 +579,7 @@ const WEAPONS = {
   smg:{ name:"AGULHADOR", desc:"Dano contínuo altíssimo — esquenta muito rápido. Hard mode de calor.",
     mech:"standard", rar:"rara", wt:18,
     dmg:3.6, interval:.085, heat:5, speed:700, spread:.12, pellets:1, pierce:0, life:1.1 },
-  sniper:{ name:"LANÇA FERROVIÁRIA", desc:"Descarga LASER instantânea que atravessa tudo que estiver alinhado.",
+  sniper:{ name:"EMISSOR DE FÓTONS", desc:"Descarga LASER instantânea que atravessa tudo que estiver alinhado.",
     mech:"railbeam", rar:"rara", wt:30,
     dmg:48, interval:.95, heat:22, pierce:99 },
   gauss:{ name:"CANHÃO GAUSS", desc:"SEGURE para carregar; solte um tiro perfurante que escala com a carga.",
@@ -896,13 +896,21 @@ const PW_FRAMES=4, PW_SIZE=64, PW_FPS=12;
    rot    = inclinação extra do sprite, em GRAUS (+ = cano pra baixo)
    anim   = "fire"   → quadro 1 por um instante ao atirar (pistola e cia.)
             "charge" → percorre os quadros UMA vez enquanto segura o botão;
-                       solta/parado volta ao quadro 0 (gauss)                     */
+                       solta/parado volta ao quadro 0 (gauss)
+            "idle"   → loop contínuo dos quadros pelo tempo (singularidade);
+                       velocidade pelo campo fps (quadros por segundo)            */
 const WSPRITES = {
   pistol: { src:"assets/weapons/Pistola.png",  frames:2,  fw:48,  fh:48,
             size:42, sizeY:42, dist:20, perp:8, pivotX:0, pivotY:0, rot:0, anim:"fire"   },
   gauss:  { src:"assets/weapons/gauss2.png", frames:10, fw:64, fh:64,
             size:64, sizeY:64, dist:-8, perp:0, pivotX:-6, pivotY:3, rot:0, anim:"charge" },
+  sniper: { src:"assets/weapons/sniper.png", frames:2,  fw:64,  fh:64,
+            size:82, sizeY:82, dist:-5, perp:0, pivotX:-6, pivotY:3, rot:0, anim:"fire"   },
+  singularity:{ src:"assets/weapons/singularity.png", frames:11, fw:128, fh:128,
+            size:72, sizeY:72, dist:13, perp:8, pivotX:0, pivotY:0, rot:0, anim:"idle", fps:12 },
 };
+// pistol: { src:"assets/weapons/Pistola.png",  frames:2,  fw:48,  fh:48,
+//             size:42, sizeY:42, dist:-10, perp:-4, pivotX:27, pivotY:12, rot:0, anim:"fire"   },
 const WSP_FIRE_T = 0.07;   /* tempo (s) mostrando o quadro de disparo (anim "fire") */
 /* mostra o pivô (vermelho) e a boca do cano (amarelo).
    Liga/desliga pelo botão "Pivô da arma" na Sala do desenvolvedor. */
@@ -926,12 +934,12 @@ const MUZZLE = {
   plasma:      { fwd:53, perp:4 },
   splitter:    { fwd:53, perp:4 },
   smg:         { fwd:53, perp:4 },
-  sniper:      { fwd:53, perp:4 },   /* lança ferroviária */
+  sniper:      { fwd:55, perp:-1 },   /* emissor de fótons */
   gauss:       { fwd:60, perp:-1 },   /* canhão gauss */
   ion:         { fwd:68, perp:4 },   /* feixe de íons */
   flak:        { fwd:53, perp:4 },
   reactor:     { fwd:53, perp:4 },
-  singularity: { fwd:53, perp:4 },
+  singularity: { fwd:65, perp:4 },
 };
 /* ==== HITBOX (debug) — caixa vermelha sobre o jogador ==== */
 const HB_SHOW     = false;  /* mostrar/ocultar a hitbox */
@@ -1340,7 +1348,7 @@ function tryWave(st,wobj,w){
   run.waves.push({x:p.x,y:p.y,ang,reach,arc:w.arc,t:0});
   SFX.melee(); tone(260,120,.12,"sawtooth",.12); run.shake=Math.min(run.shake+2,6);
 }
-/* LANÇA FERROVIÁRIA: laser hitscan instantâneo que perfura tudo alinhado */
+/* EMISSOR DE FÓTONS: laser hitscan instantâneo que perfura tudo alinhado */
 function tryRail(st,wobj,w){
   const p=run.p, wm=weaponMods(wobj.id), lm=wLevelMul(wobj.lvl);
   const hf=heatFactor(p.heat,st);
@@ -2639,7 +2647,7 @@ function render(){
   run.waves.forEach(wv=>{ const k=wv.t/.18;
     cx.save(); cx.strokeStyle=`rgba(70,224,212,${.7*(1-k)})`; cx.lineWidth=6*(1-k)+2;
     cx.beginPath(); cx.arc(wv.x,wv.y,wv.reach*(.5+.6*k),wv.ang-wv.arc,wv.ang+wv.arc); cx.stroke(); cx.restore(); });
-  /* laser instantâneo (Lança Ferroviária / hitscan) */
+  /* laser instantâneo (Emissor de Fótons / hitscan) */
   run.plines.forEach(pl=>{ const k=1-pl.t/pl.life;
     cx.save(); cx.shadowColor=pl.col; cx.shadowBlur=14;
     cx.strokeStyle=`rgba(255,255,255,${.9*k})`; cx.lineWidth=6*k+1;
@@ -2827,6 +2835,9 @@ function render(){
         const wc = WEAPONS[curWid()], cmax = (wc&&wc.chargeMax)||1;
         const k = Math.min((p.charge||0)/cmax, 1);
         fr = Math.min(sp.frames-1, Math.floor(k*sp.frames));
+      } else if(sp.anim==="idle"){
+        /* arma com animação contínua: percorre os quadros em loop pelo tempo. */
+        fr = Math.floor(run.t*(sp.fps||10)) % sp.frames;
       } else {
         fr = (run.t - p.lastShot < WSP_FIRE_T) ? Math.min(1,sp.frames-1) : 0;
       }

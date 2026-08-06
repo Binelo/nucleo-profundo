@@ -90,7 +90,7 @@ O gancho de skill principal. A arma esquenta ao atirar e esfria quando parada.
 | **LANÇADOR DE PLASMA** | plasma | Projétil lento que **explode em área** no impacto | incomum |
 | **DIVISOR DE FENDA** | split | A carga se **parte em 3** após percorrer uma distância | incomum |
 | **AGULHADOR** | padrão | Dano contínuo altíssimo — hard mode de calor | rara |
-| **LANÇA FERROVIÁRIA** | railbeam | Descarga **laser instantânea** que perfura tudo alinhado | rara |
+| **EMISSOR DE FÓTONS** | railbeam | Descarga **laser instantânea** que perfura tudo alinhado | rara |
 | **CANHÃO GAUSS** | carga | **Segure para carregar**; dano escala com a carga, perfurante | rara |
 | **FEIXE DE ÍONS** | feixe | Laser **contínuo** que derrete — cozinha a arma rápido | épica |
 | **FLAK ESTILHAÇANTE** | flak | **Detona à distância** num leque de 8 fragmentos | épica |
